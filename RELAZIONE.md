@@ -4,52 +4,51 @@ Componenti: [Rosa Passaro, IE22700227 - Omar Silano, IE22700120 - Antonio Vitale
 
 ## Dominio e applicazione (max 150 parole)
 
-
+Nota: nel database Speedrun, solo le speedrun che sono verificate da speedrun.com
 
 ## 1. Operazioni e workload
-| ID  | Operazione                                                                    | Tipo (R/W) | Frequenza stimata (A/M/B) | Campi di filtro/ordinamento | Motivazione della stima (1-2 righe) |
-| :-: | :---------------------------------------------------------------------------- | :--------: | :-----------------------: | :-------------------------- | :---------------------------------- |
-|     |                                                                               |            |                           |                             |                                     |
-| OP1 | Recuperare le migliori speedrun di un gioco                                   |     R      |             A             |                             |                                     |
-| OP2 | Confrontare velocità di speedrun con score/recensioni (time to beat)          |     R      |             M             |                             |                                     |
-| OP3 | Trovare gli utenti più attivi tra i giochi su cui si fanno Speedrun           |     R      |             B             |                             |                                     |
-| OP4 | Trovare i giochi più apprezzati/criticati dal pubblico                        |     R      |            M/A            |                             |                                     |
-| OP5 | Analizzare l'utenza dei giochi di nicchia                                     |     R      |             B             |                             |                                     |
-| OP6 | Trovare i personaggi che appaiono in più giochi (Cameo giochi non principali) |     R      |             B             |                             |                                     |
-| OP7 | Inserimento e aggiornamento di una nuova speedrun verificata                  |     W      |             M             |                             |                                     |
+| ID  | Operazione                                                                                      | Tipo (R/W) | Frequenza stimata (A/M/B) | Campi di filtro/ordinamento                                                                                             | Motivazione della stima (1-2 righe)                                                                                                                       |
+| :-: | :---------------------------------------------------------------------------------------------- | :--------: | :-----------------------: | :---------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OP1 | Recuperare le 10 speedrun più veloci per uno specifico gioco e una specifica categoria          |     R      |             A             | Filtro: `game_join_key`, `category_id`. Ordinamento: `primary_time_s` crescente. Limite: 10                             | È una funzionalità centrale della pagina di un gioco, consultata frequentemente dagli utenti per visualizzare le migliori prestazioni.                    |
+| OP2 | Classificare i giochi in base agli score e individuare divergenze tra critica e utenti          |     R      |             A             | `metacritic.metascore`, `steam.total_positive`, `steam.total_reviews`; ordinamento per divergenza calcolata             | Permette di individuare giochi con valutazioni discordanti, escludendo quelli con un numero insufficiente di voti per rendere il confronto significativo. |
+| OP3 | Calcolare l'attività speedrun per gioco e categoria, confrontandola con le metriche del gioco   |     R      |            B/M            | Filtro: `game_join_key`, `category_id`, `player_id`. Raggruppamento e conteggio run e runner distinti; join con `games` | È un'analisi aggregata che richiede l'elaborazione dello storico delle run e l'integrazione con le metriche del catalogo.                                 |
+| OP4 | Individuare giochi con backlog elevato, buona valutazione critica e poche recensioni OpenCritic |     R      |             B             | `hltb.count_backlog`, `metacritic.metascore`, `opencritic.reviews_count`; ordinamento per backlog decrescente           | È un'analisi esplorativa, utilizzata per individuare giochi potenzialmente interessanti ma relativamente poco recensiti.                                  |
+| OP5 | Confrontare qualità ed engagement per sviluppatore o saga                                       |     R      |             B             | `developers` o `collections`; raggruppamento, conteggio giochi e score medi; ordinamento per score medio                | È un'analisi comparativa sul catalogo, che richiede aggregazioni su più giochi e viene presumibilmente eseguita meno frequentemente.                      |
+| OP6 | Inserire una nuova speedrun e aggiornare la Top 10 della relativa categoria                     |     W      |             M             | Identificativo univoco della run; `game_join_key`, `category_id`, `primary_time_s`                                      | L'inserimento deve evitare duplicazioni e mantenere aggiornata la leaderboard, ordinata per tempo e limitata a dieci risultati.                           |
+
 
 ## 2. Modellazione (max 120 parole per relazione)
 
-NOTA: we raga sono Omar questa è una nota da eliminare quando consegnamo, praticamente dobbiamo trovare le relazioni principali (o tutte le relazioni??? DA CHIEDERE ALLA PROF) del nostro modello, e poi dobbiamo scegliere un pattern da applicare tra questi 3:
+(((
+NOTA: we raga sono Omar questa è una nota da eliminare quando consegnamo, praticamente dobbiamo trovare le relazioni principali del nostro modello, e poi dobbiamo scegliere un pattern da applicare tra questi 3:
 1. embedding -> inserisci i dati collegati dentro lo stesso documento JSON. Velocizza le query, fai le READ direttamente senza join. Tuttavia abbiamo un vincolo di documenti max. 16 MB su MongoDB, quindi per le relazioni che prevedono unione di troppi dati bisogna fare attenzione
 2. referencing -> i documenti in relazione sono separati, ma hanno una chiave esterna che li collega. Quindi, qui risparmi memoria per i singoli documenti, ma devi fare le Join quindi le query sono più lente
-3. ibrido -> bellissimoooooo. Fai un po' embedding e un po' referencing, qua sembra la cache perché i dati che più ti interessano li embeddi (quindi quelli che usi di più nelle operazioni), e gli altri fai referencing (quelli che usi di meno, ad esempio le speedrun ormai obsolete diventano dati più rari)
-
-((NON ABBIAMO RELAZIONI N:M AL MOMENTO, MA NE POSSIAMO TROVARE))
+3. ibrido -> bellissimoooooo. Fai un po' embedding e un po' referencing, qua sembra la cache perché i dati che più ti interessano li embeddi (quindi quelli che usi di più nelle operazioni), e gli altri fai referencing (quelli che usi di meno, ad esempio le speedrun ormai obsolete diventano dati più rari)L'inserimento deve evitare duplicazioni e mantenere aggiornata la leaderboard, ordinata per tempo e limitata a dieci risultati.
+)))
 
 Relazione 1: Gioco - Speedrun
 Cardinalità: 1-N --> le speedrun si riferiscono ad uno specifico gioco, il quale può avere N speedrun
-Scelta: Ibrido --> Embedding delle Top 10 speedrun del gioco (OP1), tutte le altre speedrun di quel gioco sono conservate in un altro documento che fa da storico
-Alternativa scartata (eventuale): Embedding -> considerato perché avrebbe velocizzato OP1 che è a frequenza alta, scartato perché abbiamo un limite di max. 16MB per documento
-Operazioni che motivano la scelta: OP1, OP7
-Rischio al crescere dei dati: _Unbounded Array Anti-pattern_: l'annidamento illimitato causerebbe il superamento del limite dei 16 MB per documento e il degrado della cache RAM.
+Scelta: Ibrido. Le run complete vengono memorizzate nella collezione separata `speedruns`, mentre le migliori dieci per ciascuna coppia gioco-categoria vengono mantenute nella collezione `leaderboards`, in documenti contenenti un array limitato a dieci elementi.
+Alternativa scartata (eventuale): Embedding completo delle run nel documento `games`, perché avrebbe comportato una crescita potenzialmente incontrollata dei documenti.
+Operazioni che motivano la scelta: OP1, OP3, OP6
+Rischio al crescere dei dati: Lo storico `speedruns` può crescere senza limiti a livello di collezione, mentre gli array `top_runs` sono bounded. È necessario mantenere la coerenza tra lo storico e le classifiche materializzate.
 Esempio:
 -------------------------------------------
-Relazione 2: Giocatore - Speedrun
-Cardinalità: 1-N --> un giocatore può completare N speedrun, e una speedrun si riferisce al giocatore che l'ha completata
-Scelta: Referencing --> la speedrun ha l'id del giocatore
-Alternativa scartata (eventuale): Ibrido --> Avremmo potuto filtrare le speedrun del giocatore così da ottenere velocemente gli ultimi risultati totalizzati dal giocatore. Tuttavia, non è un'operazione che abbiamo considerato principale nel nostro workload
-Operazioni che motivano la scelta: OP3
-Rischio al crescere dei dati: Un giocatore molto attivo farebbe crescere l'array di run oltre i 16 MB; il Referencing frammenta le run in documenti indipendenti indicizzati.
+Relazione 2: Gioco - Metriche
+Cardinalità: 1-1 opzionale --> Ogni gioco ha un insieme di metriche (se presenti), e ogni insieme di metriche è specifico di un singolo gioco
+Scelta: Embedding totale. Favorisce il recupero veloce delle metriche di giochi e categorie, ed il costo per incorporare le informazioni non è oneroso e non cambierà al crescere dei dati.
+Alternativa scartata (eventuale): 
+Operazioni che motivano la scelta: OP2, OP3, OP4, OP5
+Rischio al crescere dei dati: Trascurabile, poiché le metriche sono dati aggregati a dimensione prevedibile e non prevedono array a crescita incontrollata.
 Esempio: 
 -------------------------------------------
 
-Relazione 3: Gioco - Recensioni e Metriche
-Cardinalità: 1-N --> un gioco ha N recensioni, la recensione è riferita ad un gioco
-Scelta: Embedding --> giochi e recensioni incorporati nello stesso documento, così che sia immediato il carimento delle recensioni e le valutazioni del gioco interessato
-Alternativa scartata (eventuale): Referencing --> opzione valida per quanto riguarda giochi molto popolari, ma sarebbe stato svantaggioso utilizzarlo poiché le join sarebbero state fin troppo costose per giochi con pochi dati
-Operazioni che motivano la scelta: OP2, OP4, OP5, OP6
-Rischio al crescere dei dati: il sotto-oggetto `metrics` ha occupazione di memoria fissa, mentre l'array `critic_reviews` viene limitato nello script ETL alle sole recensioni rilevanti (es. max 5 elementi per gioco), eliminando il rischio di sforare i 16 MB.
+Relazione 3: Gioco - Recensioni
+Cardinalità: 1-N. Un gioco può avere numerose recensioni, ciascuna associata a un singolo gioco.
+Scelta: Embedding limitato. Le recensioni OpenCritic e Steam vengono incorporate nel documento `games`, mantenendo soltanto un campione selezionato per ciascuna fonte.
+Alternativa scartata (eventuale): Referencing, perché le recensioni selezionate vengono consultate insieme alle metriche del gioco nell'OP2.
+Operazioni che motivano la scelta: OP2
+Rischio al crescere dei dati: Trascurabile, poiché gli array sono limitati durante il preprocessing a un massimo di [X] recensioni OpenCritic e [Y] Steam, evitando una crescita incontrollata dei documenti.
 Esempio: 
 -------------------------------------------
 
