@@ -227,3 +227,224 @@ Per un confronto indie/non-indie serve prima una classificazione completa e
 verificata. `game_type` in `reviews.jsonl` rappresenta le coorti riconosciute
 dal matching attuale; i record non classificati non equivalgono a giochi
 non-indie. Anche il collegamento Speedrun.com richiede una mappa separata.
+
+
+## RELAZIONE TRA GAMES E IGDB
+Ran terminal command: python - <<'PY'
+from pathlib import Path
+root = Path('/home/rosa/Scaricati/igdb_clean-20261130T145225Z-1-001/igdb_clean')
+for name in ('games.json', 'igdb.json'):
+    p = root / name
+    print(name, 'exists=', p.exists(), 'bytes=', p.stat().st_size if p.exists() else None)
+try:
+    import ijson
+    print('ijson available:', ijson.__version__)
+except ImportError:
+    print('ijson unavailable')
+PY
+
+Calcolo i conteggi sui due cataloghi locali: quante schede `games` hanno un ID IGDB corrispondente e quante hanno metriche aggiuntive valorizzate (HLTB, Metacritic, OpenCritic e Steam). Distinguo anche gli ID non corrispondenti e i valori Steam di fallback.
+
+Ran terminal command: python - <<'PY'
+import json
+from collections import Counter
+from pathlib import Path
+
+root = Path('/home/rosa/Scaricati/igdb_clean-20261130T145225Z-1-001/igdb_clean')
+decoder = json.JSONDecoder()
+
+def json_array_items(path, chunk_size=4 * 1024 * 1024):
+    with path.open('r', encoding='utf-8') as f:
+        buffer = ''
+        pos = 0
+        eof = False
+        started = False
+        while True:
+            while pos >= len(buffer) and not eof:
+                buffer = f.read(chunk_size)
+                pos = 0
+                eof = not buffer
+            while pos < len(buffer) and buffer[pos].isspace():
+                pos += 1
+            if not started:
+                if pos >= len(buffer):
+                    if eof:
+                        raise ValueError(f'JSON vuoto: {path}')
+                    continue
+                if buffer[pos] != '[':
+                    raise ValueError(f'Atteso array JSON in {path}')
+                pos += 1
+                started = True
+            while True:
+                while pos < len(buffer) and (buffer[pos].isspace() or buffer[pos] == ','):
+                    pos += 1
+                if pos < len(buffer):
+                    break
+                if eof:
+                    raise ValueError(f'Array JSON non terminato: {path}')
+                buffer = buffer[pos:] + f.read(chunk_size)
+                pos = 0
+                eof = len(buffer) == 0
+            if buffer[pos] == ']':
+                return
+            while True:
+                try:
+                    item, end = decoder.raw_decode(buffer, pos)
+                    break
+                except json.JSONDecodeError:
+                    if eof:
+                        raise
+                    tail = buffer[pos:]
+                    buffer = tail + f.read(chunk_size)
+                    pos = 0
+                    eof = len(buffer) == len(tail)
+            pos = end
+            yield item
+            if pos > chunk_size:
+                buffer = buffer[pos:]
+                pos = 0
+
+
+def meaningful(value):
+    if value is None or value is False:
+        return False
+    if isinstance(value, (str, list, dict)):
+        return bool(value)
+    return True
+
+igdb_ids = set()
+igdb_records = 0
+igdb_id_duplicates = 0
+for doc in json_array_items(root / 'igdb.json'):
+    igdb_records += 1
+    key = doc.get('id')
+    if key is not None:
+        if key in igdb_ids:
+            igdb_id_duplicates += 1
+        igdb_ids.add(key)
+print(f'igdb_records={igdb_records}')
+print(f'igdb_distinct_ids={len(igdb_ids)}')
+print(f'igdb_duplicate_id_rows={igdb_id_duplicates}')
+
+stats = Counter()
+enrichment_fields = {
+    'hltb': ('count_playing', 'count_backlog', 'count_comp', 'count_retired', 'count_total', 'comp_main', 'comp_main_med', 'comp_plus', 'comp_plus_med', 'comp_100', 'comp_100_med'),
+    'metacritic': ('metascore', 'metascore_count', 'userscore', 'userscore_count'),
+    'opencritic': ('average_score', 'reviews_count'),
+    'steam': ('peak_ccu', 'median_playtime_forever', 'total_positive', 'total_negative', 'total_reviews', 'positive_ratio'),
+}
+all_igdb_refs = set()
+games_igdb_counts = Counter()
+for doc in json_array_items(root / 'games.json'):
+    stats['games_records'] += 1
+    gid = doc.get('igdb_id')
+    if gid is None:
+        stats['games_no_igdb_id'] += 1
+    else:
+        stats['games_with_igdb_id'] += 1
+        all_igdb_refs.add(gid)
+        games_igdb_counts[gid] += 1
+        if gid in igdb_ids:
+            stats['games_igdb_id_found'] += 1
+        else:
+            stats['games_igdb_id_missing_in_igdb'] += 1
+    any_enrichment = False
+    for section, fields in enrichment_fields.items():
+        obj = doc.get(section)
+        present = isinstance(obj, dict) and any(meaningful(obj.get(field)) for field in fields)
+        if present:
+            stats[f'{section}_with_values'] += 1
+            any_enrichment = True
+    if any_enrichment:
+        stats['games_with_any_enrichment'] += 1
+    steam = doc.get('steam')
+    if isinstance(steam, dict):
+        has_steam = any(meaningful(steam.get(field)) for field in enrichment_fields['steam'])
+        if has_steam:
+            if steam.get('is_metacritic_fallback') is True:
+                stats['steam_values_fallback'] += 1
+            else:
+                stats['steam_values_not_marked_fallback'] += 1
+
+print('\n'.join(f'{key}={value}' for key, value in sorted(stats.items())))
+print(f'games_distinct_igdb_ids={len(all_igdb_refs)}')
+print(f'games_igdb_ids_repeated_in_games={sum(n > 1 for n in games_igdb_counts.values())}')
+print(f'igdb_ids_unused_by_games={len(igdb_ids - all_igdb_refs)}')
+print(f'games_records_per_igdb_id_over_one={sum(n - 1 for n in games_igdb_counts.values() if n > 1)}')
+PY
+
+Ran terminal command: python - <<'PY'
+import json
+from pathlib import Path
+root=Path('/home/rosa/Scaricati/igdb_clean-20261130T145225Z-1-001/igdb_clean'); dec=json.JSONDecoder()
+def items(path, size=4*1024*1024):
+ with path.open(encoding='utf-8') as f:
+  b=''; p=0; eof=False; start=False
+  while True:
+   if p>=len(b) and not eof: b=f.read(size); p=0; eof=not b
+   while p<len(b) and b[p].isspace(): p+=1
+   if not start:
+    if p>=len(b):
+     if eof: raise ValueError('empty')
+     continue
+    if b[p]!='[': raise ValueError('expected array')
+    p+=1; start=True
+   while True:
+    while p<len(b) and (b[p].isspace() or b[p]==','): p+=1
+    if p<len(b): break
+    if eof: raise ValueError('unterminated')
+    tail=b[p:]; b=tail+f.read(size); p=0; eof=len(b)==len(tail)
+   if b[p]==']': return
+   while True:
+    try: obj,end=dec.raw_decode(b,p); break
+    except json.JSONDecodeError:
+     if eof: raise
+     tail=b[p:]; b=tail+f.read(size); p=0; eof=len(b)==len(tail)
+   p=end; yield obj
+   if p>size: b=b[p:]; p=0
+ids={o['id'] for o in items(root/'igdb.json') if o.get('id') is not None}
+sections={'hltb':('count_playing','count_backlog','count_comp','count_retired','count_total','comp_main','comp_main_med','comp_plus','comp_plus_med','comp_100','comp_100_med'),'metacritic':('metascore','metascore_count','userscore','userscore_count'),'opencritic':('average_score','reviews_count'),'steam':('peak_ccu','median_playtime_forever','total_positive','total_negative','total_reviews','positive_ratio')}
+def yes(x): return x is not None and x is not False and (not isinstance(x,(str,list,dict)) or bool(x))
+counts={'matched_total':0,'matched_enriched':0,'unmatched_igdbid_enriched':0,'no_igdbid_enriched':0,'steam_fallback_true':0,'steam_fallback_false':0,'steam_fallback_missing':0}
+for o in items(root/'games.json'):
+ gid=o.get('igdb_id'); match=gid in ids if gid is not None else False
+ if match: counts['matched_total']+=1
+ enrichment=any(isinstance(o.get(s),dict) and any(yes(o[s].get(k)) for k in ks) for s,ks in sections.items())
+ if enrichment:
+  if match: counts['matched_enriched']+=1
+  elif gid is None: counts['no_igdbid_enriched']+=1
+  else: counts['unmatched_igdbid_enriched']+=1
+ steam=o.get('steam')
+ if isinstance(steam,dict) and any(yes(steam.get(k)) for k in sections['steam']):
+  status=steam.get('is_metacritic_fallback')
+  counts['steam_fallback_true' if status is True else 'steam_fallback_false' if status is False else 'steam_fallback_missing']+=1
+print(counts)
+for a,b in [('matched_enriched', 'matched_total'),('matched_total','total')]:
+ if b=='total': denom=770874; num=counts[a]
+ else: denom=counts[b]; num=counts[a]
+ print(f'{a}_pct={100*num/denom:.2f}')
+PY
+
+Ho confrontato i cataloghi locali `games.json` e `igdb.json`, leggendoli in streaming.
+
+**Risultato principale:** su **652.262 schede `games` collegate a un ID IGDB esistente**, **288.986 (44,3%)** hanno anche almeno una metrica aggiuntiva valorizzata fra HLTB, Metacritic, OpenCritic o Steam.
+
+| Metrica presente | Schede |
+|---|---:|
+| HLTB | 238.983 |
+| Steam, con metriche non marcate come fallback | 247.169 |
+| Metacritic | 26.512 |
+| OpenCritic | 13.432 |
+
+I conteggi delle singole metriche **si sovrappongono**, quindi non vanno sommati.
+
+Altri numeri utili per decidere il merge:
+
+- `games`: **770.874** schede totali; **118.574** senza `igdb_id`.
+- `igdb.json`: **386.555** record, con ID univoci.
+- **38** schede `games` hanno un `igdb_id` che non trova corrispondenza in IGDB.
+- **3.855** record IGDB non sono referenziati da alcun `games.igdb_id`.
+- Considerando anche le schede senza un ID IGDB, **407.562** giochi in `games` hanno almeno una metrica aggiuntiva; non tutti, però, sono un arricchimento di un record IGDB abbinato.
+
+Quindi un merge dovrebbe mantenere sia i **3.855 record solo IGDB** sia i giochi arricchiti di `games`, collegando i due lati tramite `igdb_id` solo quando corrisponde.
+

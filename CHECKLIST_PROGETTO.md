@@ -19,22 +19,22 @@ della consegna.
 
 ## 1. Verificare le collezioni MongoDB
 
-- [ ] Verificare il numero di documenti importati in `reviews`:
+- [x] Verificare il numero di documenti importati in `reviews`:
   `db.reviews.countDocuments({})` deve restituire 5.702.092.
 - [ ] Controllare alcuni documenti di `reviews`: `_id` come ObjectId, `date`
   come Date BSON, `game.join_key`, `source`, `score` e testo.
-- [ ] Verificare se sono già state importate anche `games`, `igdb_clean` e
+- [x] Verificare se sono già state importate anche `games`, `igdb_clean` e
   `speedruns`. Se mancano, importarle e controllare i conteggi attesi:
   `games` 770.874, `igdb_clean` 386.555, `speedruns` 5.001.253.
-- [ ] Per `games.json` e `igdb_clean.json`, convertire gli array grandi in
+- [x] Per `games.json` e `igdb_clean.json`, convertire gli array grandi in
   JSONL con lettura in streaming prima dell'import; evitare importer Python che
   caricano l'intero file in memoria.
-- [ ] Conservare e descrivere gli script di import, generazione e
+- [x] Conservare e descrivere gli script di import, generazione e
   preprocessing; documentare fonte, trasformazioni, scarti e assunzioni.
 - [ ] Documentare che il file speedrun contiene solo run verificate secondo
   il processo di raccolta del gruppo. Il campo di verifica non è presente nei
   singoli documenti: la garanzia è quindi a livello della sorgente/collezione.
-- [ ] Registrare i conteggi effettivi e gli eventuali errori di importazione.
+-  [x] Registrare i conteggi effettivi e gli eventuali errori di importazione.
 
 ## 2. Collegare Speedrun.com ai giochi
 
