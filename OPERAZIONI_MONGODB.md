@@ -54,11 +54,13 @@ tutti i record erano sintatticamente leggibili.
   non trovano corrispondenza in IGDB.
 - I 652.300 record con `igdb_id` si riferiscono a 382.721 ID distinti: 269.579
   ID sono presenti in due documenti. Le coppie hanno lo stesso titolo
-  normalizzato e spesso chiavi diverse per suffisso d'anno o accenti. Sono
-  candidati a duplicati/alias, ma non vanno consolidati automaticamente:
-  l'ID e il titolo non distinguono sempre remake, release o versioni
-  commerciali. *Ocarina of Time* è un esempio in cui la data recente è quella
-  del remake, quindi la release va preservata se è l'unità dell'analisi.
+  normalizzato e spesso chiavi diverse per suffisso d'anno o accenti. La
+  collezione derivata `gioco_merged` sceglie intenzionalmente `igdb_id` come
+  unità: accorpa tali righe senza modificare `games` e conserva le chiavi
+  sorgente per le recensioni. Questo modello non va usato per analisi a livello
+  di release, perché ID e titolo non distinguono sempre remake o versioni
+  commerciali. *Ocarina of Time* resta distinguibile perché le due release
+  hanno ID IGDB diversi.
 - In molte coppie un documento contiene metriche e l'altro ne contiene altre o
   non ne contiene. Alcuni valori non coincidono: non sommare conteggi e non
   sovrascrivere automaticamente un valore non nullo.
@@ -77,21 +79,19 @@ tutti i record erano sintatticamente leggibili.
 
 ### Strategia consigliata per l'aggregazione
 
-1. Stabilire prima l'unità di analisi. Per l'analisi del mercato Steam è
-   preferibile identificare il prodotto/release con l'ID Steam o un altro ID
-   specifico della release, se disponibile; usare `igdb_id` come riferimento
-   al gioco IGDB. Consolidare coppie con lo stesso `igdb_id` solo dopo aver
-   verificato che rappresentino lo stesso prodotto, non un remake o una
-   release distinta. Conservare i `join_key` originali come alias per
-   rimappare le recensioni.
-2. Solo dopo aver deciso quali record rappresentano lo stesso prodotto,
-   riempire i campi metrici mancanti con quelli disponibili
-   nell'altro record; se entrambi sono valorizzati ma diversi, applicare una
-   regola esplicita per fonte/aggiornamento o registrare il conflitto. Non
-   sommare score, conteggi HLTB o recensioni duplicate.
-3. Unire il record canonico con IGDB usando l'ID intero. Aggiungere solo i
-   campi IGDB utili e mancanti, conservando la distinzione di fonte quando i
-   valori sono diversi.
+1. Per `gioco_merged`, l'unità è l'ID IGDB: tutte le righe `games` con lo
+   stesso `igdb_id` confluiscono in un documento. Per analisi a livello di
+   prodotto o release Steam, usare invece un identificativo specifico della
+   release o le schede originali `games`; IGDB da solo non distingue sempre
+   remake e versioni commerciali.
+2. Nella coalescenza, usare i valori non vuoti delle righe associate,
+   campo per campo. Se un campo contiene valori discordanti, applicare una
+   precedenza deterministica basata sulla completezza della riga; non sommare
+   score, conteggi HLTB o recensioni duplicate. Conservare tutte le
+   `games.join_key` originali come alias per rimappare le recensioni.
+3. Unire i metadati IGDB usando l'ID intero. Mantenere `giochi` come fonte
+   per nome, data, generi, piattaforme e altri array IGDB; non fondere gli
+   array descrittivi delle due fonti indiscriminatamente.
 4. Tenere separati i 118.574 record senza `igdb_id` e i 38 ID senza
    corrispondenza IGDB finché non sono riconciliati. Non collegarli per sola
    uguaglianza di titolo o `join_key`.
@@ -714,6 +714,20 @@ Le recensioni campione incorporate nei file Steam grezzi non vengono unite a
 `reviews.json`: si evita così di duplicare recensioni già presenti nel corpus.
 I collegamenti con Speedrun.com non sono inclusi, perché richiedono una mappa
 separata e verificata verso il gioco canonico.
+
+### Pulizia conservativa della collezione importata
+
+`queries/clean_reviews.js` mostra prima i conteggi dei campi rimovibili e non
+modifica la collezione finché `APPLY_CHANGES` resta `false`. Dopo aver
+controllato l'anteprima, impostarlo a `true` e rilanciare lo script per
+rimuovere il `playtime_forever_hours` nullo, `source_original` e `score.kind`
+solo quando sono ridondanti rispetto ai campi normalizzati, e `score.raw` Steam
+solo quando coincide con `voted_up`. Rimuove inoltre `game.genres` dopo aver
+verificato che sia recuperabile da `games` o IGDB, `game.steam_appid` solo se
+nullo e `game.steam_appid_match_status`; conserva gli AppID valorizzati. La
+pulizia non tocca `game.join_key`, `game.igdb_id`, `game.game_type` né
+`game.game_type_match_status`; un array `game_type` vuoto o mancante resta non
+classificato, non equivale a "non-indie".
 
 ## Verifiche da fare prima di fissare la versione finale
 

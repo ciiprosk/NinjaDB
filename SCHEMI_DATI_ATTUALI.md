@@ -94,12 +94,30 @@ normalizzazione e' valorizzata quando il valore numerico o una frazione come
 `9/10` e' convertibile; prima di confrontare le fonti bisogna comunque
 verificare che le scale siano comparabili.
 
+La tabella descrive il JSONL sorgente. Nella collezione MongoDB
+`ninjaDB.recensioni`, la pulizia eseguita con `queries/clean_reviews.js` ha
+rimosso `source_original` quando coerente con `source`/`source_type` e
+`score.kind` quando deducibile dalla fonte. Per Steam ha rimosso `score.raw`
+solo quando coincideva con `voted_up`. `game.join_key`, `game.igdb_id`,
+`game.game_type` e `game.game_type_match_status` sono stati mantenuti.
+`game.genres` è stato rimosso dopo aver verificato che sia recuperabile tramite
+`game.join_key` o `game.igdb_id`; gli AppID Steam valorizzati sono stati
+mantenuti, mentre i nulli e il relativo stato di match sono stati rimossi. Un
+`game.game_type` vuoto o mancante resta non classificato, non significa
+"non-indie".
+
 I valori di `game_type` sono etichette di coorte, non una classificazione
 universale indie/non-indie. `steam_indie_tag` indica l'appartenenza al campione
 raccolto dal tag Indie di Steam; `critic_selected` indica la coorte derivata
 dalla selezione di titoli Metacritic. Le due etichette possono coesistere.
 Un array vuoto indica che non e' stata assegnata una coorte, non che il gioco
 sia certamente non indie. Titoli ambigui sono lasciati non classificati.
+`game_type_match_status` descrive l'esito e l'affidabilita' del matching, non
+una categoria: per esempio, `ambiguous_game_title` significa che
+l'associazione non e' stata risolta con sufficiente certezza. `critic_selected`
+non significa "non indie". Si possono identificare come appartenenti alla
+coorte Indie Steam i giochi con `steam_indie_tag`, ma l'assenza dell'etichetta
+non permette di concludere che siano non-indie.
 
 ## `speedruns_clean.json`: run Speedrun.com
 
