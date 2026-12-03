@@ -1,5 +1,7 @@
-# SpeedRuns
-` ` `  
+# Schemi Database (MongoDB JSON Schema)
+## SpeedRuns
+
+```javascript
 {
   $jsonSchema: {
     bsonType: 'object',
@@ -78,11 +80,11 @@
     }
   }
 }
-` ` ` 
+```
 
-# Reviews
+## Reviews
 
-` ` ` 
+```javascript
 {
   $jsonSchema: {
     bsonType: 'object',
@@ -264,4 +266,4 @@
     }
   }
 }
-` ` ` 
+```
