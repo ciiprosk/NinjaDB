@@ -1,0 +1,25 @@
+// 1. Rimuove count_playing, medie e minimi diretti su tutti i documenti con hltb
+db.gioco_merged.updateMany(
+  { hltb: { $exists: true, $ne: null } },
+  {
+    $unset: {
+      "hltb.count_playing": "",
+      "hltb.comp_main": "",
+      "hltb.comp_plus": "",
+      "hltb.comp_100": "",
+      "hltb.comp_main_l": "",
+      "hltb.comp_plus_l": "",
+      "hltb.comp_100_l": ""
+    }
+  }
+)
+
+// 2. Rimuove platform_comp_low SOLO dove platform_breakdown è effettivamente un array
+db.gioco_merged.updateMany(
+  { "hltb.platform_breakdown": { $type: "array" } },
+  {
+    $unset: {
+      "hltb.platform_breakdown.$[].platform_comp_low": ""
+    }
+  }
+)
