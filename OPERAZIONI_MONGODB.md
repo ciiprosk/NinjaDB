@@ -5,21 +5,21 @@ analisi di mercato dei videogiochi. Il workload è pensato per essere
 concretamente implementabile con i dati raccolti e per motivare modellazione,
 validazione, CRUD, indici e aggregation nella relazione.
 
-I nomi dei campi delle collezioni `games` e `reviews` seguono i file attuali.
-Per le operazioni sulle speedrun, `game_join_key` e l'eventuale stato di
-verifica sono campi derivati da aggiungere solo dopo aver verificato il
-collegamento e la provenienza dei dati.
+Le collezioni fisiche nel database locale sono `games`, `giochi`, `recensioni`
+e `speedrun`; `gioco_merged` è la materializzazione per ID IGDB. In questo
+nome logico `reviews` indica i record classificati nella collezione fisica
+`recensioni`; `speedruns` indica la collezione fisica `speedrun`. Le operazioni
+sulle speedrun sono ancora proposte: nessuna run ha `game_join_key`
+(0 su 5.001.253) e non esiste ancora `leaderboards`.
 
 ## Assunzioni sul modello
 
-- `games` finale dovrebbe contenere un documento per l'entità scelta come unità
-  di analisi (gioco, remake o release), arricchito con dati IGDB, score e
-  metriche. Nel file sorgente `_id` è il `join_key` testuale e `igdb_id` è un
-  intero. Nell'unione con IGDB la chiave di riferimento è
-  `games.igdb_id = igdb_clean.id`, non il `join_key`; tuttavia, un ID IGDB
-  condiviso non basta da solo a stabilire che due release siano la stessa
-  entità di mercato.
-- `speedruns` contiene una run per documento. Nel file attuale `game_id` è un
+- `games` contiene le schede sorgente; `_id` coincide con `join_key` e
+  `igdb_id` è un intero. La collezione derivata `gioco_merged` consolida i
+  dati per ID IGDB usando `games.igdb_id = giochi.id` (il file sorgente si
+  chiama `igdb_clean.json`). Un ID IGDB condiviso non basta da solo a
+  stabilire che due release siano la stessa entità di mercato.
+- `speedrun` contiene una run per documento. Nel file attuale `game_id` è un
   ID Speedrun.com testuale e non coincide con `games.igdb_id` né con
   `games.join_key`. Conservare `_id` e `game_id` originali e aggiungere
   `game_join_key` solo dopo una mappa verificata verso `games`.
@@ -27,17 +27,17 @@ collegamento e la provenienza dei dati.
   `verification_status: "verified"` nelle query solo se lo script sorgente o
   una fonte autorevole dimostrano che le run sono verificate. Altrimenti
   descrivere le query come analisi delle run presenti nel dataset.
-- `reviews` contiene una recensione per documento, collegata con
-  `reviews.game.join_key = games.join_key`; nel dataset attuale
+- `recensioni` contiene il corpus delle recensioni classificate, collegate con
+  `recensioni.game.join_key = games.join_key`; nel dataset attuale
   `games.join_key` coincide con `games._id`. I testi restano nella collezione
-  `reviews`, non vengono incorporati tutti in `games`.
+  `recensioni`, non vengono incorporati tutti in `games`.
 - I tempi speedrun usano `primary_time_s` (secondi); i tempi HLTB, come
   `hltb.comp_main_med`, sono anch'essi secondi. Le date sorgente sono stringhe,
   mentre le date di `reviews.jsonl` vengono importate come BSON Date.
 - `leaderboards` è una collezione derivata proposta per le top 10: un documento
   per coppia `game_join_key`/`category_id`, con un array `top_runs` limitato a
-  dieci elementi. Lo storico completo resta in `speedruns`.
-- La classificazione `steam_indie_tag` in `reviews` identifica la coorte
+  dieci elementi. Lo storico completo resta in `speedrun`.
+- La classificazione `steam_indie_tag` in `recensioni` identifica la coorte
   raccolta tramite tag Steam, non una definizione universale di gioco indie.
   Una classificazione vuota non equivale a "non indie".
 
@@ -46,7 +46,8 @@ collegamento e la provenienza dei dati.
 Entrambi i file sono stati letti in streaming fino alla fine: gli array JSON e
 tutti i record erano sintatticamente leggibili.
 
-- `igdb_clean.json`: 386.555 record; `id` è un intero ed è univoco. Il
+- `igdb_clean.json` (collezione fisica `giochi`): 386.555 record; `id` è un
+  intero ed è univoco. Il
   `join_key` non è univoco (24.705 occorrenze oltre la prima), quindi non è una
   chiave sicura per l'unione.
 - `games.json`: 770.874 record; `_id` coincide con `join_key` ed è univoco.
@@ -96,7 +97,7 @@ tutti i record erano sintatticamente leggibili.
    corrispondenza IGDB finché non sono riconciliati. Non collegarli per sola
    uguaglianza di titolo o `join_key`.
 5. Prima di cambiare `_id` o la chiave dei giochi, rimappare i riferimenti di
-   `reviews` e progettare separatamente il collegamento degli ID
+   `recensioni` e progettare separatamente il collegamento degli ID
    Speedrun.com.
 
 ## Controllo integrale di `reviews.json`
@@ -119,7 +120,7 @@ tutti i record erano sintatticamente leggibili.
   gioco sia indie. Per selezionare il campione indie serve quindi una lista
   esterna di AppID o una tabella di mapping verso i giochi.
 - Le quote possono arrivare a 9.000 caratteri: conservarle nella collezione
-  `reviews`, non incorporarle tutte nel documento di gioco.
+  `recensioni`, non incorporarle tutte nel documento di gioco.
 
 ## Controllo integrale di `steam_indie_raw.json`
 
@@ -219,9 +220,9 @@ provenienza.
 
 Per la scrittura OP6 si propone una collezione `leaderboards`, con un documento
 per coppia gioco/categoria e al massimo dieci run in `top_runs`. La collezione
-`speedruns` mantiene invece lo storico. Il collegamento canonico alla scheda è
-`speedruns.game_join_key = games.join_key`; conservare sempre l'ID sorgente
-`speedruns.game_id`.
+`speedrun` mantiene invece lo storico. Il collegamento canonico alla scheda è
+`speedrun.game_join_key = games.join_key`; conservare sempre l'ID sorgente
+`speedrun.game_id`.
 
 ---
 
@@ -239,7 +240,7 @@ dalla mappa verificata Speedrun.com→`games`. Filtrare le run verificate solo
 se lo stato è supportato dalla provenienza dei dati.
 
 **Query sullo storico:** dopo aver aggiunto `game_join_key` alla collezione
-derivata `speedruns`, la lettura può essere eseguita direttamente sullo
+derivata `speedrun`, la lettura può essere eseguita direttamente sullo
 storico:
 
 ```javascript
@@ -250,7 +251,7 @@ const filter = {
 // Aggiungere solo se la verifica delle run è documentata:
 // filter.verification_status = "verified";
 
-db.speedruns.find(filter)
+db.speedrun.find(filter)
   .sort({ primary_time_s: 1 })
   .limit(10);
 ```
@@ -372,7 +373,7 @@ const match = {
 // Aggiungere solo se supportato dalla provenienza:
 // match.verification_status = "verified";
 
-db.speedruns.aggregate([
+db.speedrun.aggregate([
   { $match: match },
   {
     $group: {
@@ -551,10 +552,10 @@ db.games.aggregate([
 
 Per analizzare le collezioni, sostituire `"$developers"` con `"$collections"`
 nel `$unwind` e nel `$group`, e usare una soglia minima motivata. Le
-`franchises` sono in `igdb_clean`; per usarle serve un `$lookup` su
-`games.igdb_id = igdb_clean.id`. Decidere se l'unità è la scheda `games` o il
-gioco IGDB: `igdb_id` può ripetersi e contare tutte le schede può pesare più
-volte varianti/remake.
+`franchises` sono in `giochi`; per usarle serve un `$lookup` su
+`games.igdb_id = giochi.id`. Scegliere se l'unità è la scheda `games` o il
+gioco IGDB in `gioco_merged`: `igdb_id` può ripetersi e contare tutte le
+schede può pesare più volte varianti/remake.
 
 **Indice candidato:** `$unwind` e `$group` possono leggere gran parte del
 catalogo, quindi un indice potrebbe non migliorare l'aggregation. Misurare
@@ -587,7 +588,7 @@ const run = {
   video_url: null
 };
 
-const insertResult = db.speedruns.updateOne(
+const insertResult = db.speedrun.updateOne(
   { _id: run._id },
   {
     $setOnInsert: {
@@ -635,7 +636,7 @@ ordinati. Se le due scritture devono essere atomiche, usare una transazione
 MongoDB nell'ambiente supportato. Prevedere anche una procedura di controllo e
 ricostruzione della leaderboard se il processo si interrompe tra le scritture.
 
-**Indici:** `_id` univoco su `speedruns` è creato automaticamente; creare
+**Indici:** `_id` univoco su `speedrun` è creato automaticamente; creare
 l'indice univoco
 `{ game_join_key: 1, category_id: 1 }` su `leaderboards`. Questo evita più
 leaderboard per la stessa coppia e supporta la lettura OP1.
@@ -652,7 +653,7 @@ db.leaderboards.createIndex(
 È utile conservare i testi delle recensioni disponibili, ma **separati dalle
 schede dei giochi**:
 
-- mantenere in `reviews` un documento per recensione con `game.join_key`,
+- mantenere in `recensioni` un documento per recensione con `game.join_key`,
   `source`, `score`, autore e/o pubblicazione, data e testo (`text`), oltre
   all'ID sorgente se disponibile;
 - tenere in `games` solo metriche aggregate e, se serve alle letture frequenti,
@@ -668,7 +669,7 @@ In questo modo i testi restano disponibili per eventuali approfondimenti
 qualitativi, mentre le operazioni di mercato basate su metriche non devono
 caricare l'intero archivio testuale.
 
-### Generazione della collezione `reviews`
+### Generazione del corpus nella collezione `recensioni`
 
 Lo script `prepare_reviews_mongodb.py` trasforma `reviews.json` in JSON Lines,
 con un documento MongoDB per recensione, arricchito con genere IGDB, coorte e
@@ -685,7 +686,7 @@ Il file predefinito è
 va importato senza `--jsonArray`:
 
 ```powershell
-mongoimport --db NOME_DATABASE --collection reviews --file .\DMS_project\mongodb_ready\reviews.jsonl
+mongoimport --db NOME_DATABASE --collection recensioni --file .\DMS_project\mongodb_ready\reviews.jsonl
 ```
 
 Prima dell'esecuzione completa, verificare di avere spazio sufficiente: la

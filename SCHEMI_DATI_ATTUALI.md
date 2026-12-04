@@ -1,9 +1,12 @@
 # Schemi attuali dei dati
 
 Questo documento descrive i file presenti nel workspace e il loro ruolo nel
-progetto. I file grezzi restano separati: `reviews.jsonl` e' l'export arricchito
-per MongoDB, mentre `games.json`, `igdb_clean.json` e `speedruns_clean.json`
-sono collezioni distinte.
+progetto. I file sorgente restano distinti dalle collezioni MongoDB effettive.
+Nel database locale `ninjaDB` le collezioni fisiche sono `games` (770.874),
+`giochi` (386.555), `recensioni` (6.473.492) e `speedrun` (5.001.253).
+`gioco_merged` (386.555) è una collezione derivata per ID IGDB, con campioni
+embedded in 53.033 documenti; `leaderboards` non è ancora stata creata.
+`igdb_clean.json` è il file sorgente del catalogo chiamato `giochi` in MongoDB.
 
 ## Riepilogo dei file
 
@@ -198,7 +201,8 @@ Ogni elemento e' un record IGDB ripulito, con metadati e relazioni di catalogo.
 | `characters` | Array di stringhe | Personaggi associati |
 | `similar_games` | Array di interi | ID IGDB di giochi simili |
 
-La relazione affidabile fra i due cataloghi e' `games.igdb_id = igdb_clean.id`.
+La relazione affidabile fra i due cataloghi e' `games.igdb_id = giochi.id`
+(nel file sorgente `igdb_clean.json`).
 La relazione puo' essere molti-a-uno: piu' schede di `games` possono puntare
 allo stesso gioco IGDB. `igdb_clean.join_key` e' utile per generare candidati,
 ma non deve essere usato come chiave univoca.
@@ -208,8 +212,8 @@ ma non deve essere usato come chiave univoca.
 | Da | A | Regola e limite |
 | --- | --- | --- |
 | `reviews.game.join_key` | `games.join_key` (anche `games._id` nel dataset attuale) | Collegamento della recensione alla scheda del gioco |
-| `games.igdb_id` | `igdb_clean.id` | Collegamento canonico IGDB; possono esserci piu' schede `games` per un ID |
-| `speedruns_clean.game_id` | Nessun collegamento diretto | ID Speedrun.com; serve una mappa verificata verso IGDB o `games` |
+| `games.igdb_id` | `giochi.id` | Collegamento canonico IGDB; possono esserci piu' schede `games` per un ID |
+| `speedrun.game_id` | Nessun collegamento diretto | ID Speedrun.com; serve una mappa verificata verso `games` |
 | `reviews.game.steam_appid` | Nessun collegamento garantito | AppID aggiunto soltanto quando il matching Steam e' non ambiguo |
 
 ## Analisi possibili con `games` e IGDB

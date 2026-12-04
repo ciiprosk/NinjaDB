@@ -1,5 +1,16 @@
 # Schemi Database (MongoDB JSON Schema)
-## SpeedRuns
+
+> **Bozze non applicate.** Questi validator descrivono una possibile forma
+> applicativa, non gli attuali documenti MongoDB. Nel database locale le
+> collezioni sono `speedrun` e `recensioni`; nessuna delle 5.001.253 run ha
+> `game_join_key`, quindi il validator SpeedRuns non è applicabile prima del
+> mapping. `recensioni` contiene anche 771.400 documenti di metadati senza
+> campi di recensione: il validator Reviews non può essere applicato all'intera
+> collezione così com'è. Inoltre `date` manca in 1.344.635 recensioni
+> classificate. Profilare e separare o gestire queste forme prima di attivare
+> i validator.
+
+## Speedrun (forma obiettivo dopo il mapping)
 
 ```javascript
 {
@@ -82,7 +93,7 @@
 }
 ```
 
-## Reviews
+## Reviews (solo documenti di recensione classificati)
 
 ```javascript
 {

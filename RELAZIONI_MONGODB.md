@@ -1,13 +1,14 @@
 # Relazioni tra i documenti MongoDB
 
 Questo documento descrive come sono rappresentate le relazioni del progetto di
-analisi dei videogiochi e come le scelte supportano il workload. Il catalogo
-per scheda `merged_games` combina `games` e i campi IGDB utili da `giochi`;
-`gioco_merged` consolida invece le schede per ID IGDB e conserva le chiavi
-sorgente in `games_source_join_keys`. Il corpus completo resta in `recensioni`,
-mentre un campione limitato viene incorporato in `gioco_merged`; le speedrun
-restano separate per la loro mole. `leaderboards` è una vista derivata ibrida
-prevista. In MongoDB
+analisi dei videogiochi e come le scelte supportano il workload. Le collezioni
+sorgente sono `games`, `giochi`, `recensioni` e `speedrun`.
+`gioco_merged` è la collezione derivata effettivamente materializzata: consolida
+le schede per ID IGDB e conserva le chiavi sorgente in
+`games_source_join_keys`. Il corpus completo resta in `recensioni`, mentre un
+campione limitato viene incorporato in `gioco_merged`; le speedrun restano
+separate per la loro mole. `leaderboards` è una collezione derivata prevista,
+ma non ancora creata. In MongoDB
 i riferimenti sono logici: il database non impone automaticamente una foreign
 key. La loro correttezza va verificata durante l'import e mantenuta dagli
 script applicativi.
@@ -31,25 +32,22 @@ era chiamato `igdb_clean`; il file sorgente mantiene il nome `igdb_clean.json`.
 ## Merge e embedding di IGDB nel catalogo giochi
 
 Il merge collega `games.igdb_id` a `giochi.id` e materializza il risultato in
-`merged_games`. Questo è il documento combinato: mantiene i dati originali del
-gioco nel sotto-documento `game` e i campi IGDB aggiuntivi in
-`igdb_additional`, insieme agli indicatori `igdb_matched` e `source`.
-La collezione separata `gioco_merged` ricostruisce una scheda per ID IGDB,
-unificando i dati delle righe `games` associate e conservando le chiavi sorgente.
+`gioco_merged`, con un documento per ID IGDB. Accorpa i campi metrici non vuoti
+delle schede `games` associate, incorpora i metadati IGDB e conserva tutte le
+chiavi sorgente in `games_source_join_keys`. Non esiste una collezione
+`merged_games` nel database controllato.
 
 ```text
 games --------------------\
-                           +--> merged_games
-giochi -- giochi.id = games.igdb_id  (game + igdb_additional,
-                                      igdb_matched e source)
+                           +--> gioco_merged (per ID IGDB)
+giochi -- giochi.id = games.igdb_id
 ```
 
-Nel database controllato `merged_games` contiene 774.729 documenti:
-652.262 giochi con match IGDB, 118.612 giochi senza match e 3.855 documenti
-IGDB-only. I record senza match restano rappresentati, ma non vanno collegati
-per semplice somiglianza del titolo. Le collezioni sorgente `games` e
-`giochi` rimangono disponibili; `merged_games` è il catalogo combinato da
-usare quando servono i campi di entrambe.
+Nel database controllato `gioco_merged` contiene 386.555 documenti, uno per
+ciascun ID IGDB. I record `games` senza `igdb_id` o senza corrispondenza in
+`giochi` non entrano in questa collezione; i record IGDB senza scheda `games`
+sono mantenuti con metriche vuote. Le collezioni sorgente `games` e `giochi`
+rimangono disponibili e non vengono modificate dal merge.
 
 ## Recensioni, speedrun e leaderboard
 
@@ -96,7 +94,7 @@ chiave IGDB normalizzata.
 
 `games.join_key` è la chiave interna comune per collegare recensioni e, dopo
 aver creato la mappa verificata, speedrun. `games.igdb_id` identifica il
-record sorgente IGDB e permette di incorporarne i campi in `merged_games`; non
+record sorgente IGDB e permette di consolidare i dati in `gioco_merged`; non
 è la chiave interna e non va sostituito a `join_key`.
 
 Il flusso mantiene `games` e `giochi` come collezioni sorgente. `gioco_merged`
@@ -181,7 +179,6 @@ automatico tra i due database.
 | Collezione | Identificatore | Ruolo nel modello |
 |---|---|---|
 | `games` | `_id`, che nel dataset coincide con `join_key` | Collezione sorgente del catalogo di progetto |
-| `merged_games` | chiave del documento derivato | Catalogo arricchito per scheda, previsto dal modello ma non presente nel database controllato |
 | `gioco_merged` | ID IGDB numerico (`_id`) | Merge per ID IGDB; conserva le chiavi sorgente e contiene `reviews` |
 | `reviews` (`recensioni`) | `_id` della recensione | Corpus completo e fonte autorevole; riferimento manuale al gioco |
 | `speedruns` (`speedrun`) | `_id` della run Speedrun.com | Una run per documento; riferimento manuale al gioco dopo mapping verificato |
@@ -200,7 +197,6 @@ alle collezioni fisiche `recensioni` e `speedrun`.
 |---|---:|---|
 | `games` | 770.874 | Catalogo applicativo |
 | `giochi` | 386.555 | Catalogo IGDB, precedentemente indicato nei documenti come `igdb_clean`; contiene `id`, `name` e metadati IGDB |
-| `merged_games` | — | Non presente nel database controllato |
 | `gioco_merged` | 386.555 | Una scheda per ID IGDB; 53.033 documenti contengono `reviews` |
 | `speedrun` | 5.001.253 | Corrisponde alla collezione logica `speedruns` |
 | `recensioni` | 6.473.492 | Include 5.702.092 recensioni e 771.400 documenti di metadati delle pubblicazioni |
@@ -208,7 +204,8 @@ alle collezioni fisiche `recensioni` e `speedrun`.
 
 `giochi` è identificabile come il catalogo IGDB anche dal conteggio e dai
 campi: è la collezione ora usata al posto del nome `igdb_clean` presente nei
-documenti precedenti. Nel database controllato `merged_games` non è presente.
+documenti precedenti. Nel database controllato `merged_games` non è presente;
+il merge attuale è `gioco_merged`.
 `gioco_merged` contiene una scheda per ID IGDB, conserva le chiavi sorgente in
 `games_source_join_keys` e incorpora i campioni collegati tramite tali chiavi.
 
@@ -222,17 +219,19 @@ alla loro sorgente e non sono intercambiabili con le chiavi del catalogo.
 **Cardinalità:** un gioco può avere zero o molte recensioni; ogni recensione è
 associata a zero o un gioco identificato nel catalogo.
 
-**Collegamento:** `reviews.game.join_key` → `games._id` (equivalente a
+**Collegamento:** `recensioni.game.join_key` → `games._id` (equivalente a
 `games.join_key` nel dataset attuale).
 
 **Pattern scelto: ibrido.** Tutte le recensioni, una per documento, restano
 nella collezione fisica `recensioni` (logica `reviews`): è la fonte completa e
-autorevole. Per consultare alcuni esempi insieme alla scheda consolidata, si
-incorpora in `gioco_merged.reviews` un campione di massimo 12 recensioni
-per ID IGDB. Le recensioni appartenenti a più `games_source_join_keys` dello
-stesso ID IGDB competono nello stesso campione. Il campione è una copia
-limitata e rigenerabile, non sostituisce il corpus né viene usato come misura
-statistica dell'utenza.
+autorevole per i record di recensione; la collezione contiene inoltre 771.400
+documenti di metadati delle pubblicazioni, esclusi dal campionamento.
+Per consultare alcuni esempi insieme alla scheda consolidata, si incorpora in
+`gioco_merged.reviews` un campione di massimo 12 recensioni per ID IGDB. Le
+recensioni appartenenti a più `games_source_join_keys` dello stesso ID IGDB
+competono nello stesso campione. Il campione è una copia limitata e
+rigenerabile, non sostituisce il corpus né viene usato come misura statistica
+dell'utenza.
 
 **Criterio di selezione:** includere solo recensioni con testo non vuoto.
 Selezionare fino a sei recensioni critiche OpenCritic e Metacritic insieme
@@ -364,41 +363,38 @@ per zero o un record; più schede `games` possono derivare dallo stesso record
 IGDB.
 
 **Chiave di provenienza:** durante l'ETL, `games.igdb_id` identifica il record
-`giochi.id`. Il risultato embedded è materializzato in `merged_games`, senza
-modificare in-place le collezioni sorgente.
+`giochi.id`. Il risultato consolidato è materializzato in `gioco_merged`,
+senza modificare in-place le collezioni sorgente.
 
-**Modello scelto: embedding in `merged_games`.** La collezione combina la
-scheda originale sotto `game` con gli attributi IGDB selezionati sotto
-`igdb_additional`. In questo modo le letture del catalogo arricchito non
-richiedono un `$lookup` fra `games` e `giochi`. `games.igdb_id` resta
-identificativo di provenienza e può ripetersi: non imporre unicità né fondere
-schede distinte che condividono l'ID.
+**Modello scelto: embedding e consolidamento in `gioco_merged`.** La collezione
+contiene i metadati di `giochi` e le metriche raccolte dalle schede `games`
+associate allo stesso ID IGDB. Le chiavi `games.join_key` originali restano in
+`games_source_join_keys`, così le recensioni possono essere collegate senza
+alterare le collezioni sorgente. Questo modello analizza i dati a livello di
+ID IGDB, non a livello di singola release.
 
 Esempio schematico coerente con la struttura osservata:
 
 ```json
 {
-  "source": "games",
-  "igdb_matched": true,
-  "game": {
-    "_id": "examplegame",
-    "join_key": "examplegame",
-    "title": "Example Game",
-    "igdb_id": 12345
-  },
-  "igdb_additional": {
+  "_id": 12345,
+  "join_key": "examplegame",
+  "games_source_join_keys": ["examplegame"],
+  "igdb": {
     "genres": ["Adventure"],
     "developers": ["Example Studio"],
-    "franchises": [],
-    "similar_games": []
-  }
+    "franchises": []
+  },
+  "metacritic": {},
+  "steam": {},
+  "opencritic": {},
+  "hltb": {}
 }
 ```
 
-`merged_games` conserva anche i record non corrispondenti: documenti `games`
-senza match IGDB e record IGDB-only, identificabili tramite `source` e
-`igdb_matched`. Non collegare per titolo in assenza di una corrispondenza
-verificata.
+I documenti IGDB senza schede `games` sono conservati con metriche vuote;
+schede `games` senza un ID IGDB utilizzabile restano nella collezione sorgente.
+Non collegare per titolo in assenza di una corrispondenza verificata.
 
 ## 3. Speedrun e giochi
 
@@ -521,7 +517,7 @@ verificata.
 1. Verificare che ogni `reviews.game.join_key` trovi un `games._id`; contare e
    riportare i riferimenti senza corrispondenza.
 2. Durante l'ETL IGDB, verificare gli ID sorgente usati per incorporare i
-   campi in `merged_games`; mantenere distinti i record non mappati.
+   campi in `gioco_merged`; mantenere distinti i record non mappati.
 3. Per le speedrun, riportare quanti `game_id` sono mappati in modo esatto,
    quanti sono ambigui e quanti non hanno match. Non scartare gli ID sorgente.
 4. Verificare che ogni `leaderboards.game_join_key` esista in `games` e che la
@@ -560,9 +556,9 @@ operazioni indipendenti.
 
 ## Riepilogo delle scelte
 
-- **Dati IGDB–gioco:** embedding dei campi IGDB utili in `merged_games`;
-  `game.igdb_id` conserva la provenienza e `giochi` resta il catalogo IGDB
-  sorgente.
+- **Dati IGDB–gioco:** embedding dei metadati IGDB e consolidamento delle
+  metriche in `gioco_merged`; `games_source_join_keys` conserva le chiavi
+  sorgente e `giochi` resta il catalogo IGDB.
 - **Gioco–recensioni:** relazione 1:N e pattern ibrido: il corpus completo
   resta in `recensioni`; `gioco_merged.reviews` contiene al massimo 12
   esempi per ID IGDB: fino a sei recensioni critiche Metacritic/OpenCritic,
