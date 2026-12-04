@@ -2,7 +2,8 @@
 
 ## Games
 
-```{
+```javascript
+{
   $jsonSchema: {
     bsonType: 'object',
     required: [
@@ -263,7 +264,91 @@
 }
 ```
 
-## Reviews (solo documenti di recensione classificati)
+## Speedruns
+
+```javascript
+{
+  $jsonSchema: {
+    bsonType: 'object',
+    required: [
+      '_id',
+      'game_id',
+      'game_join_key',
+      'category_id',
+      'player_id',
+      'primary_time_s',
+      'date',
+      'platform_id'
+    ],
+    properties: {
+      _id: {
+        bsonType: 'string',
+        minLength: 1,
+        description: 'ID univoco della run proveniente da Speedrun.com, obbligatorio e non vuoto'
+      },
+      game_id: {
+        bsonType: 'string',
+        minLength: 1,
+        description: 'ID originale del gioco su Speedrun.com, necessario per il mapping in fase di importazione'
+      },
+      game_join_key: {
+        bsonType: 'string',
+        minLength: 1,
+        description: 'Chiave normalizzata per il collegamento diretto con il catalogo games (usata in OP1, OP3, OP6)'
+      },
+      category_id: {
+        bsonType: 'string',
+        minLength: 1,
+        description: 'ID della categoria della speedrun, obbligatorio per filtrare e raggruppare (OP1, OP3, OP6)'
+      },
+      player_id: {
+        bsonType: 'string',
+        minLength: 1,
+        description: 'ID del giocatore che ha effettuato la run, necessario per il conteggio dei runner distinti (OP3)'
+      },
+      primary_time_s: {
+        bsonType: [
+          'double',
+          'int'
+        ],
+        minimum: 0,
+        description: 'Tempo principale della run espresso in secondi; non può essere negativo'
+      },
+      video_url: {
+        bsonType: [
+          'string',
+          'null'
+        ],
+        description: 'URL del video della run (opzionale)'
+      },
+      date: {
+        bsonType: 'string',
+        pattern: '^(197[1-9]|19[89][0-9]|20[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$',
+        description: 'Data della run in formato YYYY-MM-DD a partire dal 1971, obbligatoria'
+      },
+      platform_id: {
+        bsonType: [
+          'string',
+          'null'
+        ],
+        minLength: 1,
+        description: 'ID della piattaforma su Speedrun.com, obbligatorio'
+      },
+      emulated: {
+        bsonType: 'bool',
+        description: 'Flag booleano che indica se la run è stata eseguita su emulatore (opzionale)'
+      },
+      region_id: {
+        bsonType: 'string',
+        description: 'ID della regione del gioco (opzionale)'
+      }
+    }
+  }
+}
+```
+
+
+## Reviews
 
 ```javascript
 {
