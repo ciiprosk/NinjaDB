@@ -7,14 +7,14 @@ Componenti: [Rosa Passaro, IE22700227 - Omar Silano, IE22700120 - Antonio Vitale
 Nota: nel database Speedrun, solo le speedrun che sono verificate da speedrun.com
 
 ## 1. Operazioni e workload
-| ID  | Operazione                                                                                      | Tipo (R/W) | Frequenza stimata (A/M/B) | Campi di filtro/ordinamento                                                                                             | Motivazione della stima (1-2 righe)                                                                                                                       |
-| :-: | :---------------------------------------------------------------------------------------------- | :--------: | :-----------------------: | :---------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OP1 | Recuperare le 10 speedrun più veloci per uno specifico gioco e una specifica categoria          |     R      |             A             | Filtro: `game_join_key`, `category_id`. Ordinamento: `primary_time_s` crescente. Limite: 10                             | È una funzionalità centrale della pagina di un gioco, consultata frequentemente dagli utenti per visualizzare le migliori prestazioni.                    |
-| OP2 | Classificare i giochi in base agli score e individuare divergenze tra critica e utenti          |     R      |             A             | `metacritic.metascore`, `steam.total_positive`, `steam.total_reviews`; ordinamento per divergenza calcolata             | Permette di individuare giochi con valutazioni discordanti, escludendo quelli con un numero insufficiente di voti per rendere il confronto significativo. |
-| OP3 | Calcolare l'attività speedrun per gioco e categoria, confrontandola con le metriche del gioco   |     R      |            B/M            | Filtro: `game_join_key`, `category_id`, `player_id`. Raggruppamento e conteggio run e runner distinti; join con `games` | È un'analisi aggregata che richiede l'elaborazione dello storico delle run e l'integrazione con le metriche del catalogo.                                 |
-| OP4 | Individuare giochi con backlog elevato, buona valutazione critica e poche recensioni OpenCritic |     R      |             B             | `hltb.count_backlog`, `metacritic.metascore`, `opencritic.reviews_count`; ordinamento per backlog decrescente           | È un'analisi esplorativa, utilizzata per individuare giochi potenzialmente interessanti ma relativamente poco recensiti.                                  |
-| OP5 | Confrontare qualità ed engagement per sviluppatore o saga                                       |     R      |             B             | `developers` o `collections`; raggruppamento, conteggio giochi e score medi; ordinamento per score medio                | È un'analisi comparativa sul catalogo, che richiede aggregazioni su più giochi e viene presumibilmente eseguita meno frequentemente.                      |
-| OP6 | Inserire una nuova speedrun e aggiornare la Top 10 della relativa categoria                     |     W      |             M             | Identificativo univoco della run; `game_join_key`, `category_id`, `primary_time_s`                                      | L'inserimento deve evitare duplicazioni e mantenere aggiornata la leaderboard, ordinata per tempo e limitata a dieci risultati.                           |
+| ID  | Operazione                                                                                      | Tipo (R/W) | Frequenza stimata (A/M/B) | Campi di filtro/ordinamento                                                                                                         | Motivazione della stima (1-2 righe)                                                                                                                       |
+| :-: | :---------------------------------------------------------------------------------------------- | :--------: | :-----------------------: | :---------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OP1 | Recuperare le 10 speedrun più veloci per uno specifico gioco e una specifica categoria          |     R      |             A             | Filtro: `game_id`, `category_id`. Recupero di `top_runs`, già ordinato per `primary_time_s` crescente e limitato a 10.              | È una funzionalità centrale della pagina di un gioco, consultata frequentemente dagli utenti per visualizzare le migliori prestazioni.                    |
+| OP2 | Classificare i giochi in base agli score e individuare divergenze tra critica e utenti          |     R      |             A             | `metacritic.metascore`, `steam.total_positive`, `steam.total_reviews`; divergenza calcolata; `reviews.opencritic`, `reviews.steam`. | Permette di individuare giochi con valutazioni discordanti, escludendo quelli con un numero insufficiente di voti per rendere il confronto significativo. |
+| OP3 | Calcolare l'attività speedrun per gioco e categoria, confrontandola con le metriche del gioco   |     R      |            B/M            | Filtro e raggruppamento: `game_id`, `category_id`, `player_id`; conteggio run e runner distinti; collegamento con `games`.          | È un'analisi aggregata che richiede l'elaborazione dello storico delle run e l'integrazione con le metriche del catalogo.                                 |
+| OP4 | Individuare giochi con backlog elevato, buona valutazione critica e poche recensioni OpenCritic |     R      |             B             | `hltb.count_backlog`, `metacritic.metascore`, `opencritic.reviews_count`; ordinamento per backlog decrescente                       | È un'analisi esplorativa, utilizzata per individuare giochi potenzialmente interessanti ma relativamente poco recensiti.                                  |
+| OP5 | Confrontare qualità ed engagement per sviluppatore o saga                                       |     R      |             B             | `developers` o `collections`; raggruppamento, conteggio giochi e score medi; ordinamento per score medio                            | È un'analisi comparativa sul catalogo, che richiede aggregazioni su più giochi e viene presumibilmente eseguita meno frequentemente.                      |
+| OP6 | Inserire una nuova speedrun e aggiornare la Top 10 della relativa categoria                     |     W      |             M             | Identificativo univoco della run; `game_id`, `category_id`, `primary_time_s`.                                                       | L'inserimento deve evitare duplicazioni e mantenere aggiornata la leaderboard, ordinata per tempo e limitata a dieci risultati.                           |
 
 
 ## 2. Modellazione (max 120 parole per relazione)
@@ -26,54 +26,197 @@ NOTA: we raga sono Omar questa è una nota da eliminare quando consegnamo, prati
 3. ibrido -> bellissimoooooo. Fai un po' embedding e un po' referencing, qua sembra la cache perché i dati che più ti interessano li embeddi (quindi quelli che usi di più nelle operazioni), e gli altri fai referencing (quelli che usi di meno, ad esempio le speedrun ormai obsolete diventano dati più rari)L'inserimento deve evitare duplicazioni e mantenere aggiornata la leaderboard, ordinata per tempo e limitata a dieci risultati.
 )))
 
-## Relazione 1: Gioco–Speedrun
+Relazione 1: Gioco - Speedrun
+Cardinalità: 1-N --> le speedrun si riferiscono ad uno specifico gioco, il quale può avere N speedrun
+Scelta: Ibrido. Le run complete vengono memorizzate nella collezione separata `speedrun`, mentre le migliori dieci per ciascuna coppia gioco-categoria vengono mantenute nella collezione `leaderboards`, in documenti contenenti un array limitato a dieci elementi.
+Alternativa scartata (eventuale): Embedding completo delle run nel documento `games`, perché avrebbe comportato una crescita potenzialmente incontrollata dei documenti.
+Operazioni che motivano la scelta: OP1, OP3, OP6
+Rischio al crescere dei dati: Lo storico `speedrun` può crescere senza limiti a livello di collezione, mentre gli array `top_runs` sono bounded. È necessario mantenere la coerenza tra lo storico e le classifiche materializzate.
 
-**Cardinalità:** 1:N. Un gioco può avere molte speedrun; ogni run è associata a un solo gioco, dopo una mappatura verificata.
+Esempio per `leaderboards`:
 
-**Scelta:** Modello ibrido. Tutte le run restano nella collezione `speedrun`; la collezione `leaderboards` — da realizzare — conterrà al massimo le prime 10 per gioco e categoria.
+```json
+{
+  "_id": "6b1181a57c27b097b44a1b6f",
+  "game_id": "pd0w2vw1",
+  "category_id": "7dg068xk",
+  "top_runs": [
+    {
+      "run_id": "zpwvr0xy",
+      "player_id": "v8l0we48",
+      "primary_time_s": 1880,
+      "date": "2023-08-14",
+      "video_url": "https://www.youtube.com/watch?v=iG-lSS4H1gA"
+    },
+    {
+      "run_id": "zx8p0qem",
+      "player_id": "v8l0we48",
+      "primary_time_s": 1906,
+      "date": "2022-11-04",
+      "video_url": "https://www.youtube.com/watch?v=MA2uIZyrvhM"
+    },
+    {
+      "run_id": "m3xvngdm",
+      "player_id": "v8l0we48",
+      "primary_time_s": 1930,
+      "date": "2022-10-19",
+      "video_url": "https://www.youtube.com/watch?v=huEDzrvHd0A"
+    },
+    {
+      "run_id": "yodlq5dm",
+      "player_id": "v8l0we48",
+      "primary_time_s": 1945,
+      "date": "2022-09-17",
+      "video_url": "https://www.youtube.com/watch?v=lIUN36SUwVs"
+    },
+    {
+      "run_id": "y8jjd6dz",
+      "player_id": "v8l0we48",
+      "primary_time_s": 1959,
+      "date": "2022-01-15",
+      "video_url": "https://www.youtube.com/watch?v=nzv6fogwZ8k"
+    },
+    {
+      "run_id": "zqjl89rm",
+      "player_id": "8q64qv0j",
+      "primary_time_s": 2005,
+      "date": "2023-08-27",
+      "video_url": "https://www.twitch.tv/videos/1911209364"
+    },
+    {
+      "run_id": "ydeo91qm",
+      "player_id": "v8l0we48",
+      "primary_time_s": 2034,
+      "date": "2021-11-02",
+      "video_url": "https://www.youtube.com/watch?v=EKq5tFrAunc"
+    },
+    {
+      "run_id": "zq00p98y",
+      "player_id": "5j5wonqj",
+      "primary_time_s": 2067,
+      "date": "2022-01-17",
+      "video_url": "https://youtu.be/0Bogtt_JlzE"
+    },
+    {
+      "run_id": "y42j9rkm",
+      "player_id": "v8l0we48",
+      "primary_time_s": 2068,
+      "date": "2021-03-13",
+      "video_url": "https://www.youtube.com/watch?v=OGyCJrynIoA"
+    },
+    {
+      "run_id": "yl68od3y",
+      "player_id": "8q64qv0j",
+      "primary_time_s": 2070,
+      "date": "2023-08-25",
+      "video_url": "https://www.twitch.tv/videos/1909560813"
+    }
+  ]
+}
+```
 
-**Alternativa scartata:** Incorporare tutte le run nel documento del gioco, perché l’array crescerebbe senza limiti.
-
-**Operazioni:** OP1, OP3, OP6.  
-**Rischio:** La top 10 va aggiornata quando cambiano le run; lo storico in `speedrun` resta la fonte autorevole.
-
-**Esempio:** `leaderboards` contiene `game_join_key`, `category_id` e `top_runs` (massimo 10 elementi).
-
-## Relazione 2: Gioco–Metriche aggregate
-
-**Cardinalità:** 1:0..1 per fonte. Ogni gioco può avere metriche Metacritic, OpenCritic, Steam o HLTB, che possono anche mancare.
-
-**Scelta:** Embedding. Le metriche sono incorporate nel documento del gioco e, nel catalogo arricchito, si trovano in `merged_games.game`. Non serve una collezione separata per le metriche.
-
-**Alternativa scartata:** Conservare le metriche in una collezione separata, perché vengono lette insieme ai dati del gioco.
-
-**Operazioni:** OP2, OP3, OP4, OP5.  
-**Rischio:** Basso; sono sotto-documenti di dimensione limitata. Le scale dei punteggi restano distinte per fonte.
-
-**Esempio:** `game.metacritic`, `game.opencritic`, `game.steam`, `game.hltb`.
-
-## Relazione 3: Gioco–Recensioni
-
-**Cardinalità:** 1:N. Un gioco può avere molte recensioni; ogni recensione è associata a un gioco.
-
-**Scelta:** Modello ibrido. Il corpus completo resta nella collezione `recensioni`; in `merged_games.review_samples` si incorpora un campione di massimo 12 recensioni per gioco: 6 OpenCritic (2 per fascia: 0–59, 60–79, 80–100) e 6 Steam (3 positive e 3 negative). Si selezionano solo recensioni con testo.
-
-**Alternativa scartata:** Incorporare tutte le recensioni nel catalogo, perché i testi sono numerosi e farebbero crescere troppo i documenti.
-
-**Operazioni:** OP2; il campione offre esempi qualitativi, mentre il confronto usa le metriche aggregate.  
-**Rischio:** Il campione è limitato e rigenerabile dal corpus completo; non è una misura rappresentativa dell’utenza né garantisce recensioni in inglese.
-
-**Esempio:** `review_samples.opencritic_critics[]` e `review_samples.steam_users[]`.
+Esempio per `speedrun`:
+```json
+{
+  _id: 'zpwvr0xy',
+  game_id: 'pd0w2vw1',
+  category_id: '7dg068xk',
+  player_id: 'v8l0we48',
+  primary_time_s: 1880,
+  video_url: 'https://www.youtube.com/watch?v=iG-lSS4H1gA',
+  date: '2023-08-14',
+  platform_id: '4p9zjrer',
+  emulated: false,
+  region_id: null
+}
+```
 -------------------------------------------
-scelte di rosy:
-forse ha seno definire 
-Giocatore–Speedrun: 1:N; una run ha un player_id, mentre un giocatore può avere più run. È utile per OP3, che conta i runner distinti. Al momento è un riferimento logico dentro speedrun, non una relazione con una collezione players.
+Relazione 2: Gioco - Metriche
+Cardinalità: 1-1 opzionale --> Ogni gioco ha un insieme di metriche (se presenti), e ogni insieme di metriche è specifico di un singolo gioco
+Scelta: Embedding totale. Favorisce il recupero veloce delle metriche di giochi e categorie, ed il costo per incorporare le informazioni non è oneroso e non cambierà al crescere dei dati.
+Alternativa scartata (eventuale): 
+Operazioni che motivano la scelta: OP2, OP3, OP4, OP5
+Rischio al crescere dei dati: Trascurabile, poiché le metriche sono dati aggregati a dimensione prevedibile e non prevedono array a crescita incontrollata.
 
-questa non mi ha convitno vedete voi 
-Gioco–Sviluppatore/Collezione: N:M, rappresentata dagli array in games. È rilevante per OP5, che confronta giochi per sviluppatore o saga/collezione. Non serve introdurre collezioni developers o collections se vi bastano i valori attuali.
----
+Esempio: 
+```json
+{
+  "_id": 19565,
+  "join_key": "marvelsspiderman",
+  "igdb": {
+    "name": "Marvel's Spider-Man",
+    "first_release_date": "2018-09-07T00:00:00+00:00",
+    "genres": [
+      "Hack and slash/Beat 'em up",
+      "Adventure"
+    ],
+    "platforms": ["PlayStation 4"],
+    "themes": [
+      "Action",
+      "Stealth",
+      "Drama",
+      "Open world"
+    ],
+    "collections": ["Marvel's Spider-Man"],
+    "franchises": ["Spider-Man", "Marvel"],
+    "developers": [
+      "Sony Interactive Entertainment",
+      "Insomniac Games"
+    ]
+  },
+  "hltb": {
+    "count_playing": 66,
+    "count_backlog": 3304,
+    "count_comp": 12553,
+    "count_retired": 217,
+    "count_total": 17854,
+    "comp_main": 61213,
+    "comp_main_med": 61200,
+    "comp_plus": 91791,
+    "comp_plus_med": 90000,
+    "comp_100": 126790,
+    "comp_100_med": 122400,
+    "platform_breakdown": [
+      {
+        "platform_comp_main": 18000,
+        "platform_comp_plus": 0,
+        "platform_comp_100": 37920,
+        "platform_comp_low": 14400,
+        "platform_comp_high": 46800
+      }
+    ]
+  },
+  "metacritic": {
+    "metascore": 87,
+    "metascore_count": 116,
+    "userscore": 87,
+    "userscore_count": 10686
+  },
+  "steam": {
+    "metascore": 87,
+    "is_metacritic_fallback": false
+  },
+  "opencritic": {
+    "average_score": 87.31,
+    "reviews_count": 2649
+  },
+  "games_source_join_keys": [
+    "marvelsspiderman_2018",
+    "marvelsspiderman"
+  ]
+}
+```
+-------------------------------------------
 
+Relazione 3: Gioco - Recensioni
+Cardinalità: 1-N. Un gioco può avere numerose recensioni, ciascuna associata a un singolo gioco.
+Scelta: Embedding limitato. Le recensioni OpenCritic e Steam vengono incorporate nel documento `games`, mantenendo soltanto un campione selezionato per ciascuna fonte.
+Alternativa scartata (eventuale): Referencing, perché le recensioni selezionate vengono consultate insieme alle metriche del gioco nell'OP2.
+Operazioni che motivano la scelta: OP2
+Rischio al crescere dei dati: Trascurabile, poiché gli array sono limitati durante il preprocessing a un massimo di 6 recensioni OpenCritic/MetaCritic (2 positive, 2 neutre e 2 negative se presenti) e 6 di Steam (3 positive e 3 negative se presenti), evitando una crescita incontrollata dei documenti.
 
+Esempio: 
+-------------------------------------------
 ## 3. Validazione (max 100 parole)
 Per ogni collezione, spiegare i vincoli imposti nel validatore e il motivo di ciascuno, ad esempio, quale errore nei dati previene. Indicare anche un vincolo che si è deciso di non imporre, e perché.
 Esempio di inserimento rifiutato: [file] → [regola violata] → [messaggio d'errore]
