@@ -1,92 +1,262 @@
 # Schemi Database (MongoDB JSON Schema)
 
-> **Bozze non applicate.** Questi validator descrivono una possibile forma
-> applicativa, non gli attuali documenti MongoDB. Nel database locale le
-> collezioni sono `speedrun` e `recensioni`; nessuna delle 5.001.253 run ha
-> `game_join_key`, quindi il validator SpeedRuns non è applicabile prima del
-> mapping. `recensioni` contiene anche 771.400 documenti di metadati senza
-> campi di recensione: il validator Reviews non può essere applicato all'intera
-> collezione così com'è. Inoltre `date` manca in 1.344.635 recensioni
-> classificate. Profilare e separare o gestire queste forme prima di attivare
-> i validator.
+## Games
 
-## Speedrun (forma obiettivo dopo il mapping)
-
-```javascript
-{
+```{
   $jsonSchema: {
     bsonType: 'object',
     required: [
       '_id',
-      'game_id',
-      'game_join_key',
-      'category_id',
-      'player_id',
-      'primary_time_s',
-      'date',
-      'platform_id'
+      'join_key',
+      'igdb'
     ],
     properties: {
       _id: {
-        bsonType: 'string',
-        minLength: 1,
-        description: 'ID univoco della run proveniente da Speedrun.com, obbligatorio e non vuoto'
-      },
-      game_id: {
-        bsonType: 'string',
-        minLength: 1,
-        description: 'ID originale del gioco su Speedrun.com, necessario per il mapping in fase di importazione'
-      },
-      game_join_key: {
-        bsonType: 'string',
-        minLength: 1,
-        description: 'Chiave normalizzata per il collegamento diretto con il catalogo games (usata in OP1, OP3, OP6)'
-      },
-      category_id: {
-        bsonType: 'string',
-        minLength: 1,
-        description: 'ID della categoria della speedrun, obbligatorio per filtrare e raggruppare (OP1, OP3, OP6)'
-      },
-      player_id: {
-        bsonType: 'string',
-        minLength: 1,
-        description: 'ID del giocatore che ha effettuato la run, necessario per il conteggio dei runner distinti (OP3)'
-      },
-      primary_time_s: {
-        bsonType: [
-          'double',
-          'int'
-        ],
+        bsonType: 'int',
         minimum: 0,
-        description: 'Tempo principale della run espresso in secondi; non può essere negativo'
+        description: 'Identificatore numerico univoco del gioco (ID IGDB), obbligatorio e non negativo'
       },
-      video_url: {
-        bsonType: [
-          'string',
-          'null'
-        ],
-        description: 'URL del video della run (opzionale)'
-      },
-      date: {
+      join_key: {
         bsonType: 'string',
-        pattern: '^(197[1-9]|19[89][0-9]|20[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$',
-        description: 'Data della run in formato YYYY-MM-DD a partire dal 1971, obbligatoria'
-      },
-      platform_id: {
-        bsonType: [
-          'string',
-          'null'
-        ],
         minLength: 1,
-        description: 'ID della piattaforma su Speedrun.com, obbligatorio'
+        description: 'Chiave normalizzata obbligatoria per il collegamento con reviews, speedruns e leaderboards'
       },
-      emulated: {
-        bsonType: 'bool',
-        description: 'Flag booleano che indica se la run è stata eseguita su emulatore (opzionale)'
+      igdb: {
+        bsonType: 'object',
+        required: [
+          'name'
+        ],
+        description: 'Sotto-documento obbligatorio con i metadati anagrafici del gioco provenienti da IGDB',
+        properties: {
+          name: {
+            bsonType: 'string',
+            minLength: 1,
+            description: 'Titolo ufficiale del gioco, obbligatorio e non vuoto'
+          },
+          first_release_date: {
+            bsonType: [
+              'string',
+              'null'
+            ],
+            pattern: '^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])',
+            description: 'Data di prima uscita in formato ISO 8601 (YYYY-MM-DD...), opzionale/nullabile'
+          },
+          genres: {
+            bsonType: 'array',
+            items: {
+              bsonType: 'string'
+            },
+            description: 'Generi del gioco (opzionale, array di stringhe)'
+          },
+          platforms: {
+            bsonType: 'array',
+            items: {
+              bsonType: 'string'
+            },
+            description: 'Piattaforme su cui è disponibile il gioco (opzionale, array di stringhe)'
+          },
+          themes: {
+            bsonType: 'array',
+            items: {
+              bsonType: 'string'
+            },
+            description: 'Temi narrativi o di gameplay del gioco (opzionale, array di stringhe)'
+          },
+          collections: {
+            bsonType: 'array',
+            items: {
+              bsonType: 'string'
+            },
+            description: 'Serie o collezioni a cui appartiene il gioco, usate per raggruppamento in OP5 (opzionale)'
+          },
+          franchises: {
+            bsonType: 'array',
+            items: {
+              bsonType: 'string'
+            },
+            description: 'Franchise associati al gioco (opzionale, array di stringhe)'
+          },
+          developers: {
+            bsonType: 'array',
+            items: {
+              bsonType: 'string'
+            },
+            description: 'Studi di sviluppo del gioco, usati per confronto in OP5 (opzionale)'
+          }
+        }
       },
-      region_id: {
-        bsonType: 'string',
-        description: 'ID della regione del gioco (opzionale)'
+      hltb: {
+        bsonType: 'object',
+        description: 'Sotto-documento opzionale con conteggi e tempi di completamento da HowLongToBeat (in secondi)',
+        properties: {
+          count_playing: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Utenti che stanno attualmente giocando al titolo'
+          },
+          count_backlog: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Utenti che hanno il gioco in backlog, usato come filtro/ordinamento in OP4'
+          },
+          count_comp: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Utenti che hanno completato il gioco'
+          },
+          count_retired: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Utenti che hanno abbandonato il gioco'
+          },
+          count_total: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Totale utenti registrati su HLTB per questo gioco'
+          },
+          comp_main: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Tempo medio storia principale in secondi'
+          },
+          comp_main_med: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Tempo mediano storia principale in secondi'
+          },
+          comp_plus: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Tempo medio storia principale + extra in secondi'
+          },
+          comp_plus_med: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Tempo mediano storia principale + extra in secondi'
+          },
+          comp_100: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Tempo medio completamento al 100% in secondi'
+          },
+          comp_100_med: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Tempo mediano completamento al 100% in secondi'
+          },
+          platform_breakdown: {
+            bsonType: 'array',
+            description: 'Suddivisione opzionale dei tempi di completamento per piattaforma',
+            items: {
+              bsonType: 'object',
+              properties: {
+                platform_comp_main: { bsonType: ['int', 'null'], minimum: 0 },
+                platform_comp_plus: { bsonType: ['int', 'null'], minimum: 0 },
+                platform_comp_100: { bsonType: ['int', 'null'], minimum: 0 },
+                platform_comp_low: { bsonType: ['int', 'null'], minimum: 0 },
+                platform_comp_high: { bsonType: ['int', 'null'], minimum: 0 }
+              }
+            }
+          }
+        }
+      },
+      metacritic: {
+        bsonType: 'object',
+        description: 'Sotto-documento opzionale con valutazioni della critica e degli utenti da Metacritic (OP2, OP4)',
+        properties: {
+          metascore: {
+            bsonType: ['int', 'double', 'null'],
+            minimum: 0,
+            maximum: 100,
+            description: 'Punteggio medio della critica su scala 0-100'
+          },
+          metascore_count: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Numero di recensioni della critica su Metacritic'
+          },
+          userscore: {
+            bsonType: ['int', 'double', 'null'],
+            minimum: 0,
+            maximum: 100,
+            description: 'Punteggio medio degli utenti su scala 0-100'
+          },
+          userscore_count: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Numero di valutazioni degli utenti su Metacritic'
+          }
+        }
+      },
+      steam: {
+        bsonType: 'object',
+        description: 'Sotto-documento opzionale con metriche di gradimento e popolarità da Steam (OP2)',
+        properties: {
+          metascore: {
+            bsonType: ['int', 'double', 'null'],
+            minimum: 0,
+            maximum: 100,
+            description: 'Metascore associato alla scheda Steam (scala 0-100)'
+          },
+          userscore: {
+            bsonType: ['int', 'double', 'null'],
+            minimum: 0,
+            maximum: 100,
+            description: 'Punteggio utenti Steam su scala 0-100'
+          },
+          is_metacritic_fallback: {
+            bsonType: ['bool', 'null'],
+            description: 'Flag booleano che indica se il metascore in steam è un fallback preso da Metacritic'
+          },
+          peak_ccu: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Picco di giocatori contemporanei su Steam'
+          },
+          median_playtime_forever: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Tempo di gioco mediano complessivo'
+          },
+          total_positive: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Numero totale di recensioni positive su Steam (usato in OP2)'
+          },
+          total_negative: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Numero totale di recensioni negative su Steam'
+          },
+          total_reviews: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Numero totale di recensioni Steam (usato in OP2)'
+          },
+          positive_ratio: {
+            bsonType: ['double', 'int', 'null'],
+            minimum: 0,
+            maximum: 100,
+            description: 'Percentuale/rapporto di recensioni positive su Steam'
+          }
+        }
+      },
+      opencritic: {
+        bsonType: 'object',
+        description: 'Sotto-documento opzionale con metriche aggregate da OpenCritic (OP4)',
+        properties: {
+          average_score: {
+            bsonType: ['double', 'int', 'null'],
+            minimum: 0,
+            maximum: 100,
+            description: 'Media dei voti OpenCritic su scala 0-100'
+          },
+          reviews_count: {
+            bsonType: ['int', 'null'],
+            minimum: 0,
+            description: 'Numero di recensioni OpenCritic (usato in OP4 per filtrare giochi poco recensiti)'
+          }
+        }
       }
     }
   }
