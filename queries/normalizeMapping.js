@@ -15,7 +15,7 @@ function dateOnly(value) {
         : null;
 }
 
-const d = db.getSiblingDB("Progetto_Clean");
+const d = db.getSiblingDB("NinjaDB");
 
 const catalog = d.getCollection("gioco_merged");
 const source = d.getCollection("temp_speedrun");
