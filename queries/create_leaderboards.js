@@ -14,7 +14,7 @@
 // 5. sostituisce leaderboards solo dopo i controlli.
 // ============================================================
 
-const databaseName = "Progetto_Clean";
+const databaseName = "NinjaDB";
 const sourceCollectionName = "speedrun";
 const gamesCollectionName = "gioco_merged";
 const targetCollectionName = "leaderboards";
