@@ -1,0 +1,9 @@
+top runs: array 
+gamed_id -> igdb_id
+catgeory -> da igdb generi 
+
+leaderboard -> speedrun, scheda di gioco 
+speedruns 
+-> id_igdb + nome_gioco
+
+ctegory_id locale di speedruns 

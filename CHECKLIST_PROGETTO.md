@@ -39,7 +39,7 @@ della consegna.
   caricano l'intero file in memoria.
 - [x] Conservare e descrivere gli script di import, generazione e
   preprocessing; documentare fonte, trasformazioni, scarti e assunzioni.
-- [ ] Documentare che il file speedrun contiene solo run verificate secondo
+- [x] Documentare che il file speedrun contiene solo run verificate secondo
   il processo di raccolta del gruppo. Il campo di verifica non è presente nei
   singoli documenti: la garanzia è quindi a livello della sorgente/collezione.
 -  [x] Registrare i conteggi effettivi e gli eventuali errori di importazione.
@@ -71,7 +71,7 @@ della consegna.
 - [x] Mantenere `giochi` come collezione IGDB sorgente e `gioco_merged` come
   vista materializzata per ID IGDB; non confondere quest'ultima con una
   collezione `merged_games`, che non esiste nel database.
-- [ ] Riportare gli stessi sei ID OP e le stesse descrizioni in
+- [x] Riportare gli stessi sei ID OP e le stesse descrizioni in
   `RELAZIONE.md` e `OPERAZIONI_MONGODB.md`.
 - [ ] Completare OP1: top 10 per `game_join_key` e `category_id`, ordinata per
   `primary_time_s`.
