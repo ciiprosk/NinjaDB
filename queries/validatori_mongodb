@@ -1,0 +1,189 @@
+const d = db.getSiblingDB("ninjaDB");
+
+const schemas = {
+  games: {
+    $jsonSchema: {
+      bsonType: "object",
+      required: ["_id", "igdb"],
+      properties: {
+        _id: { bsonType: "int", minimum: 0 },
+        join_key: { bsonType: ["string", "null"] },
+        igdb: {
+          bsonType: "object",
+          required: ["name"],
+          properties: {
+            name: { bsonType: "string", minLength: 1 },
+            first_release_date: { bsonType: ["string", "null"], pattern: "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" },
+            genres: { bsonType: "array", items: { bsonType: "string" } },
+            platforms: { bsonType: "array", items: { bsonType: "string" } },
+            themes: { bsonType: "array", items: { bsonType: "string" } },
+            collections: { bsonType: "array", items: { bsonType: "string" } },
+            franchises: { bsonType: "array", items: { bsonType: "string" } },
+            developers: { bsonType: "array", items: { bsonType: "string" } }
+          }
+        },
+        hltb: {
+          bsonType: "object",
+          properties: {
+            count_playing: { bsonType: ["int", "null"], minimum: 0 },
+            count_backlog: { bsonType: ["int", "null"], minimum: 0 },
+            count_comp: { bsonType: ["int", "null"], minimum: 0 },
+            count_retired: { bsonType: ["int", "null"], minimum: 0 },
+            count_total: { bsonType: ["int", "null"], minimum: 0 },
+            comp_main: { bsonType: ["int", "null"], minimum: 0 },
+            comp_main_med: { bsonType: ["int", "null"], minimum: 0 },
+            comp_plus: { bsonType: ["int", "null"], minimum: 0 },
+            comp_plus_med: { bsonType: ["int", "null"], minimum: 0 },
+            comp_100: { bsonType: ["int", "null"], minimum: 0 },
+            comp_100_med: { bsonType: ["int", "null"], minimum: 0 },
+            platform_breakdown: { bsonType: "array" }
+          }
+        },
+        metacritic: {
+          bsonType: "object",
+          properties: {
+            metascore: { bsonType: ["int", "double", "null"], minimum: 0, maximum: 100 },
+            metascore_count: { bsonType: ["int", "null"], minimum: 0 },
+            userscore: { bsonType: ["int", "double", "null"], minimum: 0, maximum: 100 },
+            userscore_count: { bsonType: ["int", "null"], minimum: 0 }
+          }
+        },
+        steam: {
+          bsonType: "object",
+          properties: {
+            metascore: { bsonType: ["int", "double", "null"], minimum: 0, maximum: 100 },
+            userscore: { bsonType: ["int", "double", "null"], minimum: 0, maximum: 100 },
+            is_metacritic_fallback: { bsonType: ["bool", "null"] },
+            peak_ccu: { bsonType: ["int", "null"], minimum: 0 },
+            median_playtime_forever: { bsonType: ["int", "null"], minimum: 0 },
+            total_positive: { bsonType: ["int", "null"], minimum: 0 },
+            total_negative: { bsonType: ["int", "null"], minimum: 0 },
+            total_reviews: { bsonType: ["int", "null"], minimum: 0 },
+            positive_ratio: { bsonType: ["double", "int", "null"], minimum: 0, maximum: 100 }
+          }
+        },
+        opencritic: {
+          bsonType: "object",
+          properties: {
+            average_score: { bsonType: ["double", "int", "null"], minimum: 0, maximum: 100 },
+            reviews_count: { bsonType: ["int", "null"], minimum: 0 }
+          }
+        },
+        games_source_join_keys: { bsonType: "array", items: { bsonType: "string" } },
+        reviews: {
+          bsonType: "object",
+          properties: {
+            critic_reviews: { bsonType: "array" },
+            steam_users: { bsonType: "array" }
+          }
+        }
+      }
+    }
+  },
+  reviews: {
+    $jsonSchema: {
+      bsonType: "object",
+      required: ["_id", "game", "source", "source_type", "score", "text"],
+      properties: {
+        _id: { bsonType: "objectId" },
+        game: {
+          bsonType: "object",
+          required: ["join_key", "igdb_id"],
+          properties: {
+            join_key: { bsonType: "string", minLength: 1 },
+            igdb_id: { bsonType: "int", minimum: 0 },
+            steam_appid: { bsonType: ["int", "null"], minimum: 0 },
+            game_type: { bsonType: "array", items: { bsonType: "string" } },
+            genres: { bsonType: "array", items: { bsonType: "string" } },
+            steam_appid_match_status: { bsonType: "string" },
+            game_type_match_status: { bsonType: "string" }
+          }
+        },
+        source: { enum: ["steam", "metacritic", "opencritic", "unknown"] },
+        source_type: { enum: ["user", "critic", "unknown"] },
+        source_original: { bsonType: "string" },
+        score: {
+          bsonType: "object",
+          properties: {
+            raw: { bsonType: ["double", "int", "bool", "null"] },
+            kind: { enum: ["numeric", "recommendation"] },
+            normalized_100: { bsonType: ["int", "double", "null"], minimum: 0, maximum: 100 }
+          }
+        },
+        date: { bsonType: ["date", "null"] },
+        date_raw: { bsonType: ["string", "int", "double", "null"] },
+        text: { bsonType: "string", minLength: 1 },
+        author: { bsonType: ["string", "null"] },
+        publication_name: { bsonType: ["string", "null"] },
+        platform: { bsonType: ["string", "null"] },
+        voted_up: { bsonType: ["bool", "null"] },
+        playtime_forever_hours: { bsonType: ["double", "int", "null"], minimum: 0 }
+      }
+    }
+  },
+  speedruns: {
+    $jsonSchema: {
+      bsonType: "object",
+      required: ["_id", "game_id", "category_id", "player_id", "primary_time_s"],
+      properties: {
+        _id: { bsonType: "string", minLength: 1 },
+        game_id: { bsonType: "string", minLength: 1 },
+        igdb_id: { bsonType: "int", minimum: 0 },
+        category_id: { bsonType: "string", minLength: 1 },
+        category_name: { bsonType: ["string", "null"] },
+        player_id: { bsonType: "string", minLength: 1 },
+        primary_time_s: { bsonType: ["double", "int"], minimum: 0 },
+        video_url: { bsonType: ["string", "null"] },
+        date: {
+          bsonType: ["string", "null"],
+          pattern: "^(197[1-9]|19[89][0-9]|20[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        platform_id: { bsonType: ["string", "null"] },
+        emulated: { bsonType: ["bool", "null"] },
+        region_id: { bsonType: ["string", "null"] }
+      }
+    }
+  },
+  leaderboards: {
+    $jsonSchema: {
+      bsonType: "object",
+      required: ["_id", "igdb_id", "category_id", "total_runs", "top_runs"],
+      properties: {
+        _id: { bsonType: "string", minLength: 1 },
+        igdb_id: { bsonType: "int", minimum: 0 },
+        game_id: { bsonType: ["string", "null"] },
+        category_id: { bsonType: "string", minLength: 1 },
+        category_name: { bsonType: ["string", "null"] },
+        total_runs: { bsonType: "int", minimum: 1 },
+        top_runs: {
+          bsonType: "array",
+          minItems: 1,
+          maxItems: 10,
+          items: {
+            bsonType: "object",
+            required: ["run_id", "player_id", "primary_time_s"],
+            properties: {
+              run_id: { bsonType: "string", minLength: 1 },
+              player_id: { bsonType: "string", minLength: 1 },
+              primary_time_s: { bsonType: ["double", "int"], minimum: 0 },
+              date: { bsonType: ["string", "null"] },
+              video_url: { bsonType: ["string", "null"] },
+              platform_id: { bsonType: ["string", "null"] },
+              emulated: { bsonType: ["bool", "null"] }
+            }
+          }
+        }
+      }
+    }
+  }
+};
+
+for (const [coll, validator] of Object.entries(schemas)) {
+  const res = d.runCommand({
+    collMod: coll,
+    validator: validator,
+    validationLevel: "strict",
+    validationAction: "error"
+  });
+  print(coll + " -> collMod ok: " + res.ok);
+}
