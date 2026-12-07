@@ -1,130 +1,28 @@
-In MongoDB non esistono le `JOIN` automatiche o le chiavi esterne (`FOREIGN KEY ON DELETE CASCADE`) come nei database relazionali: **le operazioni CRUD si eseguono su una collezione alla volta**.
+# Operazioni CRUD e Coerenza dei Dati – `ninjaDB`
 
-Tuttavia, quando hai dati duplicati tra due collezioni (come `speedruns` e `leaderboards`, oppure `reviews` e il subset `games.reviews`), la buona pratica applicativa è **incapsulare i passi in uno script unico (o transazione multi-documento)** che aggiorna prima la collezione primaria e subito dopo quella derivata, mantenendo la coerenza.
+In MongoDB non esistono le `JOIN` automatiche o i vincoli referenziali nativi (`FOREIGN KEY ON DELETE CASCADE`) tipici dei database relazionali: **ogni operazione CRUD agisce su una singola collezione alla volta**.
 
-Ecco lo **schema operativo completo (template CRUD)** per ciascuna delle 4 collezioni di `ninjaDB`, da usare come guida per scrivere i file della cartella `crud/`:
-
-| Operazione | Collezione/i coinvolte | Metodo / Operatori principali | Caso d'uso reale in `ninjaDB` |
-| --- | --- | --- | --- |
-| **1. Create (Insert / Upsert)** | `speedruns` → `leaderboards` | `insertOne()` / `updateOne(..., { upsert: true })` con `$setOnInsert` | Registrazione di una nuova speedrun verificata evitando duplicati sul `_id`. |
-| **2. Read (Lettura & Filtri)** | `leaderboards`, `games`, `reviews` | `find()`, `findOne()`, operatori `$gte`, `$in`, `$and`, proiezioni `{ campo: 1 }` | Lettura immediata della Top 10 da `leaderboards` o ricerca giochi per genere, backlog e voto critica. |
-| **3. Update (Aggiornamento)** | `leaderboards`, `games` | `$inc`, `$set`, `$push` + `$each` + `$sort` + `$slice: 10` | Inserimento di un nuovo record nell'array annidato `leaderboards.top_runs` mantenendo sempre e solo i migliori 10 tempi. |
-| **4. Delete (Cancellazione)** | `speedruns` → `leaderboards` | `deleteOne()`, `$pull`, `aggregate` + `$merge` | Rimozione di una run non valida/cheated da `speedruns` e ricalcolo/aggiornamento della relativa `leaderboards`. |
+Quando si applicano pattern di denormalizzazione o il **Subset Pattern** tra collezioni correlate (come `speedruns` $\rightarrow$ `leaderboards`, oppure `reviews` $\rightarrow$ `games.reviews.steam_users`), la coerenza viene garantita a livello applicativo incapsulando negli script l'aggiornamento della collezione sorgente (*Single Source of Truth*) e il conseguente riallineamento della collezione derivata.
 
 ---
 
-### Schema pratico dei 4 script da mettere nella cartella `crud/`
+## Riepilogo degli script nella cartella `crud/`
 
-Puoi organizzare la cartella `crud/` in **4 file separati** (uno per lettera di CRUD), così il professore li legge e li esegue facilmente uno per uno:
+| Operazione | File | Collezioni coinvolte | Operatori principali | Caso d'uso reale in `ninjaDB` |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Create** | `crud/01_create.js` | `speedruns`, `reviews` | `updateOne(..., { upsert: true })`, `$setOnInsert`, `insertOne()` \vert{} Inserimento idempotente di una nuova speedrun verificata e registrazione di una recensione utente evitando duplicati sul `_id`. \vert{} \vert{} **2. Read** \vert{} `crud/02_read.js` \vert{} `leaderboards`, `games` \vert{} `findOne()`, `find()`, `$in`, `$gte`, proiezioni `{ campo: 1 }` \vert{} Lettura istantanea in $O(1)$ della Top 10 da `leaderboards` e ricerca filtrata su `games` con anteprima recensioni embedded. \vert{} \vert{} **3. Update** \vert{} `crud/03_update.js` \vert{} `leaderboards` \vert{} `$inc`, `$push`, `$each`, `$sort`, `$slice: 10`, `$setOnInsert`, `$` | Inserimento atomico di una run in `top_runs` mantenendo ordinamento crescente e limite fisso a 10 elementi, più aggiornamento mirato del `video_url` tramite operatore posizionale `$`. \vert{} \vert{} **4. Delete** \vert{} `crud/04_delete.js` \vert{} `speedruns` $\rightarrow$ `leaderboards`, `reviews` $\rightarrow$ `games` \vert{} `deleteMany()`, `aggregate()` (`$match`, `$sort`, `$limit`, `$project`), `deleteOne()`, `$pull`, `$inc` \vert{} Rimozione delle run di test con **ricalcolo automatico della Top 10 reale** da `speedruns` (evitando classifiche monche a 9 elementi) ed eliminazione recensioni con riallineamento contatori Steam su `games`. \vert{}  ---  ## Dettaglio delle scelte progettuali per operazione  ### 1. Create (`crud/01_create.js`) * **Idempotenza tramite Upsert:** l'inserimento di una nuova run utilizza `updateOne({ _id: ... }, { $setOnInsert: { ... } }, { upsert: true })` anziché un semplice `insertOne()`. In questo modo, se lo script viene eseguito più volte o la run esiste già, non viene sollevato un errore di chiave duplicata (`E11000 duplicate key error`).
+* **Rispetto dello schema BSON (`$jsonSchema`):** tutti i campi numerici interi (`igdb_id`, `total_runs`, contatori Steam) vengono inseriti esplicitamente come interi BSON a 32 bit (`NumberInt(...)`), mentre i tempi in secondi utilizzano virgola mobile (`Double` / float) e le date seguono il formato stringa `"YYYY-MM-DD"`.  ### 2. Read (`crud/02_read.js`) * **Letture a singola collezione senza `$lookup`:** grazie al *Subset Pattern* applicato in fase di modellazione, la pagina principale di un gioco (`OP1`) legge `leaderboards` con una singola `findOne({ _id: "527:7dg8pg24" })`, recuperando in un solo accesso su indice primario sia il conteggio `total_runs` sia i 10 migliori tempi già ordinati, senza dover scansionare i 3,71 milioni di documenti di `speedruns`.
+* **Proiezioni mirate:** le query su `games` (`OP2`) selezionano esclusivamente i campi necessari (`igdb.name`, `hltb.count_backlog`, `metacritic.metascore`, `reviews.steam_users`), riducendo il traffico di rete e la deserializzazione BSON.
 
-#### 1. `crud/01_create_run.js` (Create con Upsert idempotente)
+### 3. Update (`crud/03_update.js`)
+* **Gestione atomica dei Bounded Arrays (`$push` + `$each` + `$sort` + `$slice: 10`):**
+  1. Accoda la nuova run `run_test_op6_527` (`400.5` s) all'array `top_runs` di `"527:7dg8pg24"`, portandolo temporaneamente a 11 elementi.
+  2. Riordina tutti gli 11 sub-documenti per `primary_time_s` crescente (`1`), collocando `400.5` s esattamente al 5° posto (tra `396` s e `452` s).
+  3. Taglia l'array ai primi 10 elementi (`$slice: 10`), espellendo automaticamente il vecchio 10° classificato (`mk4g73xy`, `485` s) e incrementando `total_runs` con `$inc: { total_runs: NumberInt(1) }` in un'unica operazione atomica priva di *race condition*.
+* **Aggiornamento in-place con operatore posizionale (`$`):** il filtro `{ _id: "527:7dg8pg24", "top_runs.run_id": "run_test_op6_527" }` individua l'indice esatto dell'elemento nell'array (indice `4`), permettendo a `"top_runs.$.video_url"` di aggiornare esclusivamente il link video di quella specifica run senza riscrivere gli altri 9 record.
 
-```javascript
-const d = db.getSiblingDB("ninjaDB");
-
-// Inserisce una nuova run su speedruns senza duplicarla se l'ID esiste già
-const res = d.speedruns.updateOne(
-  { _id: "run_demo_001" },
-  {
-    $setOnInsert: {
-      game_id: "yd40551e",
-      igdb_id: NumberInt(1),
-      category_id: "5dwjlvgk",
-      category_name: "Normal",
-      player_id: "player_demo_01",
-      primary_time_s: 28.4,
-      date: "2026-12-06",
-      video_url: "https://youtu.be/demo001",
-      platform_id: "8gej2n93",
-      emulated: false,
-      region_id: null
-    }
-  },
-  { upsert: true }
-);
-printjson(res);
-
-```
-
-#### 2. `crud/02_read_queries.js` (Read su collezione singola)
-
-```javascript
-const d = db.getSiblingDB("ninjaDB");
-
-// A) Lettura diretta della Top 10 dalla collezione derivata leaderboards
-printjson(
-  d.leaderboards.findOne(
-    { igdb_id: 1, category_id: "5dwjlvgk" },
-    { _id: 0, category_name: 1, total_runs: 1, top_runs: 1 }
-  )
-);
-
-// B) Ricerca giochi RPG/Action molto in backlog con voto critica >= 85
-printjson(
-  d.games.find(
-    {
-      "igdb.genres": { $in: ["Role-playing (RPG)", "Adventure"] },
-      "hltb.count_backlog": { $gte: 5000 },
-      "metacritic.metascore": { $gte: 85 }
-    },
-    { _id: 1, "igdb.name": 1, "hltb.count_backlog": 1, "metacritic.metascore": 1 }
-  ).sort({ "hltb.count_backlog": -1 }).limit(5).toArray()
-);
-
-```
-
-#### 3. `crud/03_update_leaderboard.js` (Update su array annidato con Bounded Array Pattern)
-
-```javascript
-const d = db.getSiblingDB("ninjaDB");
-
-// Aggiorna la classifica atomica: incrementa total_runs, aggiunge la run, riordina e taglia a 10
-const res = d.leaderboards.updateOne(
-  { _id: "1:5dwjlvgk" },
-  {
-    $inc: { total_runs: NumberInt(1) },
-    $push: {
-      top_runs: {
-        $each: [{
-          run_id: "run_demo_001",
-          player_id: "player_demo_01",
-          primary_time_s: 28.4,
-          date: "2026-12-06",
-          video_url: "https://youtu.be/demo001",
-          platform_id: "8gej2n93",
-          emulated: false
-        }],
-        $sort: { primary_time_s: 1 },
-        $slice: 10
-      }
-    }
-  }
-);
-printjson(res);
-
-```
-
-#### 4. `crud/04_delete_and_sync.js` (Delete + sincronizzazione collezione derivata)
-
-```javascript
-const d = db.getSiblingDB("ninjaDB");
-
-// Passo 1: Cancella la run dalla collezione primaria speedruns
-const delRes = d.speedruns.deleteOne({ _id: "run_demo_001" });
-print("Delete speedruns:", JSON.stringify(delRes));
-
-// Passo 2: Rimuove la run da top_runs e decrementa total_runs nella collezione derivata
-const syncRes = d.leaderboards.updateOne(
-  { _id: "1:5dwjlvgk" },
-  {
-    $inc: { total_runs: NumberInt(-1) },
-    $pull: { top_runs: { run_id: "run_demo_001" } }
-  }
-);
-print("Sync leaderboards:", JSON.stringify(syncRes));
-
-```
-
-*(Nota per la Relazione – Sezione 4: se viene eliminata una run che era nella Top 10, un semplice `$pull` lascia 9 elementi nell'array invece di 10; per ripristinare il 10° posto esatto si esegue un'aggregazione mirata sulla singola coppia `{ igdb_id, category_id }` in `speedruns` con `$limit: 10` e `$merge` su `leaderboards`. Questo è esattamente il ragionamento critico sulla coerenza dei dati duplicati che il professore vuole leggere nella Sezione 4!)*
-
-Vuoi testare questi 4 script oppure passiamo direttamente agli **indici e `explain()**`?
+### 4. Delete e ripristino coerenza (`crud/04_delete.js`)
+* **Perché non basta `$pull` su un Subset Pattern:** quando si elimina dalla Top 10 un elemento precedentemente inserito (come `run_test_op6_527`), un semplice `$pull` ridurrebbe l'array `top_runs` da 10 a **9 elementi**, poiché il vecchio 10° classificato era stato scartato dallo `$slice: 10` in fase di inserimento. * **Soluzione implementata (ricalcolo dalla *Single Source of Truth*):** 1. `deleteMany({ _id: { $regex: "^run_test_" } })` rimuove innanzitutto i record sintetici dalla collezione master `speedruns`.
+  2. Una pipeline di aggregazione su `speedruns` (`$match` su `igdb_id: 527` e `category_id: "7dg8pg24"`, `$sort: { primary_time_s: 1 }`, `$limit: 10`, `$project`) estrae i **10 migliori tempi reali** formattando `date` in `"YYYY-MM-DD"`.
+  3. `updateOne` sovrascrive `top_runs` e `total_runs` (`139`) su `leaderboards`, garantendo che la finestra del *Subset Pattern* torni esattamente a 10 elementi completi e coerenti.
+* **Integrità referenziale applicativa su `reviews` $\rightarrow$ `games`:** l'eliminazione di una recensione tramite `deleteOne({ _id: "rev_test_op1_527" })` attiva il blocco condizionale (`if (delRev.deletedCount === 1)`), che decrementa `steam.total_reviews` e `steam.total_positive` (`$inc`) ed estrae l'anteprima da `games.reviews.steam_users` (`$pull`) solo se la cancellazione è effettivamente avvenuta.
