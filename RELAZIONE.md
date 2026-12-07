@@ -4,8 +4,13 @@ Componenti: [Rosa Passaro, IE22700227 - Omar Silano, IE22700120 - Antonio Vitale
 
 ## Dominio e applicazione (max 150 parole)
 
-Nota: nel database Speedrun, solo le speedrun che sono verificate da speedrun.com
+NinjaDB è una base di dati documentale progettata per l'analisi di mercato dei videogiochi, integrando dati anagrafici, valutazioni di critica e utenti, tempi di completamento e performance competitive.
 
+Il dataset nasce dall'integrazione eterogenea tra dataset statici scaricati da Kaggle (recensioni e punteggi di Metacritic e OpenCritic) ed estrazioni effettuate tramite le rispettive API ufficiali di IGDB (metadati canonici, generi, sviluppatori e franchise), Steam (valutazioni utente e metriche di popolarità), HowLongToBeat (HLTB) (tempi di gioco e backlog) e Speedrun.com (record competitivi).
+# Nota: nel database Speedrun vengono considerate esclusivamente le speedrun verificate da speedrun.com.
+
+
+L'applicazione consente a analisti di mercato, publisher e giocatori di confrontare la ricezione critica con il gradimento reale dell'utenza, individuare titoli ad alto potenziale poco recensiti, valutare la qualità media di studi e saghe, e consultare rapidamente le classifiche delle migliori speedrun per gioco e categoria.
 ## 1. Operazioni e workload
 | ID  | Operazione                                                                                                            | Tipo (R/W) | Frequenza stimata (A/M/B) | Campi di filtro/ordinamento                                                                                                         | Motivazione della stima (1-2 righe)                                                                                                                       |
 | :-: | :-------------------------------------------------------------------------------------------------------------------- | :--------: | :-----------------------: | :---------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
