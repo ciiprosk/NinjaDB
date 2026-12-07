@@ -200,34 +200,16 @@ Vincolo NON imposto e motivo: L'obbligatorietà delle metriche e recensioni meta
 
 
 ## 4. CRUD (max 80 parole)
-| Operazione | File | OP di riferimento (sezione 1) |
-|------------|------|-------------------|
-| Create (inserimento speedrun e recensione) | `crud/01_create.js` | OP6 |
-| Read (lettura Top 10 e scheda gioco con subset) | `crud/02_read.js` | OP1, OP2 |
-| Update (`$push`/`$sort`/`$slice` + `upsert` leaderboard) | `crud/03_update.js` | OP6 |
-| Delete (`$pull` su array annidato e riallineamento) | `crud/04_delete.js` | OP1, OP6 |
-**Dublicazione dei dati**
-I dati son stati duplicati in più punti:
-1. Recensioni in `games` (`reviews.critics` e `reviews.steam.users`) perché qunado un utente apre la shceda di un gioco trova subito la usa anteprima con una semplice operazione ì, evitando `join`:
-	- Il dato originale si trova nella collezione `reviews` che contiene tutte le recensioni complete;
-	- Il dato suplicato si trova in `games` in cui si trova un sottoinsime i massimo 12 recensioni divise per `critic` o `user`;
-2. Contatori e metriche aggregate :
-	- Il dato originale si trova nelle singole recensioni presenti in `reviews`;
-	- Il dato duplicato sono i titoli totali inella shceda di gioco `games`;
-3. Metadati di gioco dentro `speedruns` e `leaderboards` usato prinicpalemnte per gestire le relazioni tra collezioni:
-	- Il dato originale si trova in `games`
-	- Il dato duplicato si trova invece nei campi delle `speedruns` e `leaderboards`
+| Operazione                                               | File                             | OP di riferimento (sezione 1) |
+| -------------------------------------------------------- | -------------------------------- | ----------------------------- |
+| Create (inserimento speedrun e recensione)               | `crud/1_createSpeedrunReview.js` | OP6                           |
+| Read (lettura Top 10 e scheda gioco con subset)          | `crud/2_readLeaderboardGame.js`  | OP1, OP2                      |
+| Update (`$push`/`$sort`/`$slice` + `upsert` leaderboard) | `crud/3_updateLeaderboard.js`    | OP6                           |
+| Delete (`$pull` su array annidato e riallineamento)      | `crud/4_delete.js`               | OP1, OP6                      |
 
-**Mantenere la coereneza quando cambiano i dati:** All'aggiunta di una nuova recensione o di una run, lo script esegue una seuqnza *atomica* su tutte le collezioni coinvolte.
-Se una recensione in `games` viene modificata o elimincata il docuemnto in `reviews` viene aggiornato. 
-Nel caosi un cui si parla di collezioni molto grandi come `leaderboards`, in cui un nuovo record o la rimozione potrebbe alterare le posizioni della classifica, non coniene ricalcoalre le run per ogni lettura effettutata ma si adotta una stretegia mista:
-- **write-through** per i record, ciioè se una nuova run viene inserita in `speedruns` e batte il tempo attuale in `leaderboards`, si esegue un `upsert` sullla collezione aggiornando il podio;
-- **ricalcolo periodico** in caso di delete di una run che si trova in top 10, uno script di manutenzione ricalolca la classifica leggendo da `speedruns` per garantire la consistenza finale.
-
-**Coerenza dei dati duplicati:**
-L'inserimento o la rimozione di una speedrun in `speedruns` viene propagata atomicamente su `leaderboards` aggiornando `total_runs` (`$inc`) e l'array annidato `top_runs` tramite `$push` (con `$sort` e `$slice: 10`) o `$pull`. Analogamente, la creazione o cancellazione di una recensione in `reviews` aggiorna i contatori aggregati e il *Subset Pattern* `games.reviews.steam_users` (`$push` con `$slice: -6` o `$pull`), impedendo disallineamenti e crescita illimitata degli array.
-
-
+**Coerenza dei dati duplicati:** La coerenza tra le collezioni master (`games, reviews, speedruns`) e i dati denormalizzati è garantita da aggiornamenti applicativi coordinati:
+- **Recensioni:** ogni inserimento o cancellazione in `reviews` aggiorna contestualmente i contatori aggregati (`$inc`) e la finestra _Subset_ `games.reviews.steam_users` (`$push` con `$slice: -6` o `$pull`).
+- **Classifiche di Leaderboards:** l'inserimento di una nuova run aggiorna `leaderboards` in _write-through_ (`upsert` con `$sort` e `$slice: 10`), mentre la cancellazione ricalcola la Top 10 reale da `speedruns`.
 
 ## 5. Indici (max 100 parole per indice)
 | Indice | OP servite | Stage prima → dopo | docsExamined prima → dopo | keysExamined | nReturned | ms prima → dopo | File explain |
