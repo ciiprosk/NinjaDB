@@ -351,9 +351,25 @@ Esempio:
 Nota: Il gioco "Marvel's Spiderman" presenta 4 recensioni critiche selezionate da OpenCritic e nessuna recensione Steam eleggibile secondo i criteri di preprocessing. Gli array possono contenere un numero di elementi inferiore ai limiti massimi stabiliti.
 
 ## 3. Validazione (max 100 parole)
-Per ogni collezione, spiegare i vincoli imposti nel validatore e il motivo di ciascuno, ad esempio, quale errore nei dati previene. Indicare anche un vincolo che si è deciso di non imporre, e perché.
-Esempio di inserimento rifiutato: [file] → [regola violata] → [messaggio d'errore]
-Vincolo NON imposto e motivo:
+Vincoli imposti per collezione:
+- `games`: `_id` intero ≥ 0, `join_key` minuscola alfanumerica, `igdb.name` non vuoto, punteggi 0-100. Evitano duplicati, join con `reviews` rotti e scale errate.
+- `reviews`: `source` e `source_type` come enum, `text` non vuoto. Impediscono fonti non normalizzate e recensioni vuote.
+- `speedruns`: `primary_time_s` ≥ 0, `date` in formato YYYY-MM-DD. Evitano tempi negativi e date malformate.
+- `leaderboards`: `top_runs` con `maxItems: 10`. Garantisce l'array bounded.
+
+Esempio di inserimento rifiutato: `speedruns` → `primary_time_s` < 0 → `Document failed validation` (codice 121)
+
+```javascript
+db.speedruns.insertOne({
+  _id: 'm3orkgwm', game_id: 'pd0w2vw1', igdb_id: 19565,
+  category_id: 'q25776jd', player_id: 'zxzpw7ej',
+  primary_time_s: -120, date: '2018-09-10'
+})
+// MongoServerError: Document failed validation
+// propertiesNotSatisfied: primary_time_s → failingOperatorName: "minimum"
+```
+
+Vincolo NON imposto e motivo: `maxItems` su `reviews.critic_reviews` e `steam_users`. I limiti (2+2+2 critica, 3+3 Steam) dipendono dal bucket, e non sono esprimibili in JSON Schema; sono garantiti dal preprocessing e da `$slice`.
 
 
 ## 4. CRUD (max 80 parole)
