@@ -132,7 +132,7 @@ Alternativa scartata (eventuale): Referencing, perché le recensioni selezionate
 Operazioni che motivano la scelta: OP2
 Rischio al crescere dei dati: Trascurabile, poiché gli array sono limitati durante il preprocessing a un massimo di 6 recensioni OpenCritic/MetaCritic (2 positive, 2 neutre e 2 negative se presenti) e 6 di Steam (3 positive e 3 negative se presenti), evitando una crescita incontrollata dei documenti.
 
-Esempio per `reviews`:
+Esempio per `games`:
 -------------------------------------------
 ```json
 {
@@ -173,7 +173,6 @@ Esempio per `reviews`:
 }
 ```
 
-Nota: Il gioco "Marvel's Spiderman" presenta 4 recensioni critiche selezionate da OpenCritic e nessuna recensione Steam eleggibile secondo i criteri di preprocessing. Gli array possono contenere un numero di elementi inferiore ai limiti massimi stabiliti.
 
 ## 3. Validazione (max 100 parole)
 
