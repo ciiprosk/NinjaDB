@@ -369,7 +369,7 @@ db.speedruns.insertOne({
 // propertiesNotSatisfied: primary_time_s → failingOperatorName: "minimum"
 ```
 
-Vincolo NON imposto e motivo: 
+Vincolo NON imposto e motivo: L'obbligatorietà delle metriche e recensioni metacritic/opencritic in `games` è stata esclusa perché molti titoli indie non ricevono copertura dalla critica specializzata ma solo valutazioni utente, senza per questo invalidare le analisi di mercato.
 
 
 ## 4. CRUD (max 80 parole)
