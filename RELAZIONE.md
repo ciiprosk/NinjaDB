@@ -352,10 +352,10 @@ Nota: Il gioco "Marvel's Spiderman" presenta 4 recensioni critiche selezionate d
 
 ## 3. Validazione (max 100 parole)
 Vincoli imposti per collezione:
-- `games`: `_id` intero ≥ 0, `join_key` minuscola alfanumerica, `igdb.name` non vuoto, punteggi 0-100. Evitano duplicati, join con `reviews` rotti e scale errate.
+- `games`: `_id` intero ≥ 0, `join_key` minuscola alfanumerica, `igdb.name` non vuoto, punteggi 0-100. Principalmente per evitare duplicati, join con `reviews` rotti e scale errate.
 - `reviews`: `source` e `source_type` come enum, `text` non vuoto. Impediscono fonti non normalizzate e recensioni vuote.
-- `speedruns`: `primary_time_s` ≥ 0, `date` in formato YYYY-MM-DD. Evitano tempi negativi e date malformate.
-- `leaderboards`: `top_runs` con `maxItems: 10`. Garantisce l'array bounded.
+- `speedruns`: `primary_time_s` ≥ 0, `date` in formato YYYY-MM-DD. Evitano tempi negativi e date errate.
+- `leaderboards`: `top_runs` con `maxItems: 10`. Garantisce un array limitato.
 
 Esempio di inserimento rifiutato: `speedruns` → `primary_time_s` < 0 → `Document failed validation` (codice 121)
 
@@ -369,7 +369,7 @@ db.speedruns.insertOne({
 // propertiesNotSatisfied: primary_time_s → failingOperatorName: "minimum"
 ```
 
-Vincolo NON imposto e motivo: `maxItems` su `reviews.critic_reviews` e `steam_users`. I limiti (2+2+2 critica, 3+3 Steam) dipendono dal bucket, e non sono esprimibili in JSON Schema; sono garantiti dal preprocessing e da `$slice`.
+Vincolo NON imposto e motivo: 
 
 
 ## 4. CRUD (max 80 parole)
