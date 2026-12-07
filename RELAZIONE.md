@@ -7,24 +7,17 @@ Componenti: [Rosa Passaro, IE22700227 - Omar Silano, IE22700120 - Antonio Vitale
 Nota: nel database Speedrun, solo le speedrun che sono verificate da speedrun.com
 
 ## 1. Operazioni e workload
-| ID  | Operazione                                                                                      | Tipo (R/W) | Frequenza stimata (A/M/B) | Campi di filtro/ordinamento                                                                                                         | Motivazione della stima (1-2 righe)                                                                                                                       |
-| :-: | :---------------------------------------------------------------------------------------------- | :--------: | :-----------------------: | :---------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OP1 | Recuperare le 10 speedrun più veloci per uno specifico gioco e una specifica categoria          |     R      |             A             | Filtro: `game_id`, `category_id`. Recupero di `top_runs`, già ordinato per `primary_time_s` crescente e limitato a 10.              | È una funzionalità centrale della pagina di un gioco, consultata frequentemente dagli utenti per visualizzare le migliori prestazioni.                    |
-| OP2 | Classificare i giochi in base agli score e individuare divergenze tra critica e utenti          |     R      |             A             | `metacritic.metascore`, `steam.total_positive`, `steam.total_reviews`; divergenza calcolata; `reviews.opencritic`, `reviews.steam`. | Permette di individuare giochi con valutazioni discordanti, escludendo quelli con un numero insufficiente di voti per rendere il confronto significativo. |
-| OP3 | Calcolare l'attività speedrun per gioco e categoria, confrontandola con le metriche del gioco   |     R      |            B/M            | Filtro e raggruppamento: `game_id`, `category_id`, `player_id`; conteggio run e runner distinti; collegamento con `games`.          | È un'analisi aggregata che richiede l'elaborazione dello storico delle run e l'integrazione con le metriche del catalogo.                                 |
-| OP4 | Individuare giochi con backlog elevato, buona valutazione critica e poche recensioni OpenCritic |     R      |             B             | `hltb.count_backlog`, `metacritic.metascore`, `opencritic.reviews_count`; ordinamento per backlog decrescente                       | È un'analisi esplorativa, utilizzata per individuare giochi potenzialmente interessanti ma relativamente poco recensiti.                                  |
-| OP5 | Confrontare qualità ed engagement per sviluppatore o saga                                       |     R      |             B             | `developers` o `collections`; raggruppamento, conteggio giochi e score medi; ordinamento per score medio                            | È un'analisi comparativa sul catalogo, che richiede aggregazioni su più giochi e viene presumibilmente eseguita meno frequentemente.                      |
-| OP6 | Inserire una nuova speedrun e aggiornare la Top 10 della relativa categoria                     |     W      |             M             | Identificativo univoco della run; `game_id`, `category_id`, `primary_time_s`.                                                       | L'inserimento deve evitare duplicazioni e mantenere aggiornata la leaderboard, ordinata per tempo e limitata a dieci risultati.                           |
+| ID  | Operazione                                                                                                            | Tipo (R/W) | Frequenza stimata (A/M/B) | Campi di filtro/ordinamento                                                                                                         | Motivazione della stima (1-2 righe)                                                                                                                       |
+| :-: | :-------------------------------------------------------------------------------------------------------------------- | :--------: | :-----------------------: | :---------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OP1 | Recuperare le 10 speedrun più veloci completate al 100% per uno specifico gioco e una specifica categoria di speedrun |     R      |             A             | Filtro: `game_id`, `category_id`. Recupero di `top_runs`, già ordinato per `primary_time_s` crescente e limitato a 10.              | È una funzionalità centrale della pagina di un gioco, consultata frequentemente dagli utenti per visualizzare le migliori prestazioni.                    |
+| OP2 | Classificare i giochi in base agli score e individuare divergenze tra critica e utenti                                |     R      |             A             | `metacritic.metascore`, `steam.total_positive`, `steam.total_reviews`; divergenza calcolata; `reviews.opencritic`, `reviews.steam`. | Permette di individuare giochi con valutazioni discordanti, escludendo quelli con un numero insufficiente di voti per rendere il confronto significativo. |
+| OP3 | Calcolare l'attività speedrun per gioco e categoria di speedrun, confrontandola con le metriche del gioco             |     R      |            B/M            | Filtro e raggruppamento: `game_id`, `category_id`, `player_id`; conteggio run e runner distinti; collegamento con `games`.          | È un'analisi aggregata che richiede l'elaborazione dello storico delle run e l'integrazione con le metriche del catalogo.                                 |
+| OP4 | Individuare giochi con backlog elevato, buona valutazione critica e poche recensioni OpenCritic                       |     R      |             B             | `hltb.count_backlog`, `metacritic.metascore`, `opencritic.reviews_count`; ordinamento per backlog decrescente                       | È un'analisi esplorativa, utilizzata per individuare giochi potenzialmente interessanti ma relativamente poco recensiti.                                  |
+| OP5 | Confrontare qualità ed engagement per sviluppatore o saga                                                             |     R      |             B             | `developers` o `collections`; raggruppamento, conteggio giochi e score medi; ordinamento per score medio                            | È un'analisi comparativa sul catalogo, che richiede aggregazioni su più giochi e viene presumibilmente eseguita meno frequentemente.                      |
+| OP6 | Inserire una nuova speedrun e aggiornare la Top 10 della relativa categoria                                           |     W      |             M             | Identificativo univoco della run; `game_id`, `category_id`, `primary_time_s`.                                                       | L'inserimento deve evitare duplicazioni e mantenere aggiornata la leaderboard, ordinata per tempo e limitata a dieci risultati.                           |
 
 
 ## 2. Modellazione (max 120 parole per relazione)
-
-(((
-NOTA: we raga sono Omar questa è una nota da eliminare quando consegnamo, praticamente dobbiamo trovare le relazioni principali del nostro modello, e poi dobbiamo scegliere un pattern da applicare tra questi 3:
-1. embedding -> inserisci i dati collegati dentro lo stesso documento JSON. Velocizza le query, fai le READ direttamente senza join. Tuttavia abbiamo un vincolo di documenti max. 16 MB su MongoDB, quindi per le relazioni che prevedono unione di troppi dati bisogna fare attenzione
-2. referencing -> i documenti in relazione sono separati, ma hanno una chiave esterna che li collega. Quindi, qui risparmi memoria per i singoli documenti, ma devi fare le Join quindi le query sono più lente
-3. ibrido -> bellissimoooooo. Fai un po' embedding e un po' referencing, qua sembra la cache perché i dati che più ti interessano li embeddi (quindi quelli che usi di più nelle operazioni), e gli altri fai referencing (quelli che usi di meno, ad esempio le speedrun ormai obsolete diventano dati più rari)L'inserimento deve evitare duplicazioni e mantenere aggiornata la leaderboard, ordinata per tempo e limitata a dieci risultati.
-)))
 
 Relazione 1: Gioco - Speedrun
 Cardinalità: 1-N --> le speedrun si riferiscono ad uno specifico gioco, il quale può avere N speedrun
@@ -34,7 +27,7 @@ Operazioni che motivano la scelta: OP1, OP3, OP6
 Rischio al crescere dei dati: Lo storico `speedrun` può crescere senza limiti a livello di collezione, mentre gli array `top_runs` sono bounded. È necessario mantenere la coerenza tra lo storico e le classifiche materializzate.
 
 Esempio per `leaderboards`:
-
+-------------------------------------------
 ```json
 {
   "_id": "6b1181a57c27b097b44a1b6f",
@@ -116,6 +109,7 @@ Esempio per `leaderboards`:
 ```
 
 Esempio per `speedrun`:
+-------------------------------------------
 ```json
 {
   _id: 'zpwvr0xy',
@@ -130,15 +124,17 @@ Esempio per `speedrun`:
   region_id: null
 }
 ```
--------------------------------------------
+
+
 Relazione 2: Gioco - Metriche
 Cardinalità: 1-1 opzionale --> Ogni gioco ha un insieme di metriche (se presenti), e ogni insieme di metriche è specifico di un singolo gioco
-Scelta: Embedding totale. Favorisce il recupero veloce delle metriche di giochi e categorie, ed il costo per incorporare le informazioni non è oneroso e non cambierà al crescere dei dati.
+Scelta: Embedding totale. Favorisce il recupero veloce delle metriche di giochi e categorie di speedrun, ed il costo per incorporare le informazioni non è oneroso e non cambierà al crescere dei dati.
 Alternativa scartata (eventuale): 
 Operazioni che motivano la scelta: OP2, OP3, OP4, OP5
 Rischio al crescere dei dati: Trascurabile, poiché le metriche sono dati aggregati a dimensione prevedibile e non prevedono array a crescita incontrollata.
 
 Esempio: 
+-------------------------------------------
 ```json
 {
   "_id": 19565,
@@ -206,7 +202,7 @@ Esempio:
   ]
 }
 ```
--------------------------------------------
+
 
 Relazione 3: Gioco - Recensioni
 Cardinalità: 1-N. Un gioco può avere numerose recensioni, ciascuna associata a un singolo gioco.
@@ -215,8 +211,145 @@ Alternativa scartata (eventuale): Referencing, perché le recensioni selezionate
 Operazioni che motivano la scelta: OP2
 Rischio al crescere dei dati: Trascurabile, poiché gli array sono limitati durante il preprocessing a un massimo di 6 recensioni OpenCritic/MetaCritic (2 positive, 2 neutre e 2 negative se presenti) e 6 di Steam (3 positive e 3 negative se presenti), evitando una crescita incontrollata dei documenti.
 
-Esempio: 
+Esempio:
 -------------------------------------------
+```json
+{
+  _id: 19565,
+  join_key: 'marvelsspiderman',
+  igdb: {
+    name: "Marvel's Spider-Man",
+    first_release_date: '2018-09-07T00:00:00+00:00',
+    genres: [
+      "Hack and slash/Beat 'em up",
+      'Adventure'
+    ],
+    platforms: [
+      'PlayStation 4'
+    ],
+    themes: [
+      'Action',
+      'Stealth',
+      'Drama',
+      'Open world'
+    ],
+    collections: [
+      "Marvel's Spider-Man"
+    ],
+    franchises: [
+      'Spider-Man',
+      'Marvel'
+    ],
+    developers: [
+      'Sony Interactive Entertainment',
+      'Insomniac Games'
+    ]
+  },
+  hltb: {
+    count_backlog: 3304,
+    count_comp: 12553,
+    count_retired: 217,
+    count_total: 17854,
+    comp_main_med: 61200,
+    comp_plus_med: 90000,
+    comp_100_med: 122400,
+    platform_breakdown: [
+      {
+        platform_comp_main: 18000,
+        platform_comp_plus: 0,
+        platform_comp_100: 37920,
+        platform_comp_high: 46800
+      }
+    ]
+  },
+  metacritic: {
+    metascore: 87,
+    metascore_count: 116,
+    userscore: 87,
+    userscore_count: 10686
+  },
+  steam: {
+    metascore: 87,
+    is_metacritic_fallback: false
+  },
+  opencritic: {
+    average_score: 87.31,
+    reviews_count: 2649
+  },
+  games_source_join_keys: [
+    'marvelsspiderman_2018',
+    'marvelsspiderman'
+  ],
+  reviews: {
+    critic_reviews: [
+      {
+        review_id: ObjectId('6b05c51fa0a92247708e8199'),
+        bucket: 'critic_medium',
+        source: 'opencritic',
+        source_type: 'critic',
+        score: {
+          raw: 70,
+          normalized_100: 70
+        },
+        date: ISODate('2018-09-04T00:00:00.000Z'),
+        text: "Insomniac IS doing a lot of things right with Spider-Man. The superhero feeling is perfect, and fans of Spider-Man will find plenty of references to the universe. But the game lacks something that is difficult to pinpoint. Not many of its ridiculous amount of side missions feel unique, and the main story lacks tension. Spider-Man is a beautiful, charming and creative game, but it's also repetitive and too ambitious for its own good.",
+        author: '',
+        publication_name: 'M3',
+        platform: 'PlayStation 4'
+      },
+      {
+        review_id: ObjectId('6b05c51fa0a92247708e819a'),
+        bucket: 'critic_medium',
+        source: 'opencritic',
+        source_type: 'critic',
+        score: {
+          raw: 70,
+          normalized_100: 70
+        },
+        date: ISODate('2018-09-04T00:00:00.000Z'),
+        text: 'The best Spider-Man game ever made… but only just, since it fails to move the superhero video game genre forward in any important way.',
+        author: '',
+        publication_name: 'Metro GameCentral',
+        platform: 'PlayStation 4'
+      },
+      {
+        review_id: ObjectId('6b05c51fa0a92247708e812b'),
+        bucket: 'critic_high',
+        source: 'opencritic',
+        source_type: 'critic',
+        score: {
+          raw: 100,
+          normalized_100: 100
+        },
+        date: ISODate('2018-09-04T00:00:00.000Z'),
+        text: 'I can’t stop thinking about this game. If I’m not playing it, I want to be. The web-slinging is brilliant, the combat is deceptively deep and diverse, and there are a million things to do. The story is emotional, resonant, and teases fans of the series in countless ways. It’s one of the best looking games of the year, and honestly, one of the best games I’ve ever played, full stop.',
+        author: '',
+        publication_name: 'COGconnected',
+        platform: 'PlayStation 4'
+      },
+      {
+        review_id: ObjectId('6b05c51fa0a92247708e812c'),
+        bucket: 'critic_high',
+        source: 'opencritic',
+        source_type: 'critic',
+        score: {
+          raw: 100,
+          normalized_100: 100
+        },
+        date: ISODate('2018-09-04T00:00:00.000Z'),
+        text: 'It’s hard to fault Marvel’s Spider-Man in a lot of areas as Insomniac has taken their game to the next level. As a developer, they have gone from strength to strength and Spider-Man is a culmination of their past hits. There’s a stunning verticality that compliments the game’s watertight mechanics and, despite the literal boundaries, still makes the city seem boundless. If you’re a Marvel die-hard, there’s enough fanfare here to sink a ship as Spider-Man emerges as the new gold standard. Spider-Man is, without question, the best superhero game ever.',
+        author: '',
+        publication_name: 'Press Start Australia',
+        platform: 'PlayStation 4'
+      }
+    ],
+    steam_users: []
+  }
+}
+```
+
+Nota: Il gioco "Marvel's Spiderman" presenta 4 recensioni critiche selezionate da OpenCritic e nessuna recensione Steam eleggibile secondo i criteri di preprocessing. Gli array possono contenere un numero di elementi inferiore ai limiti massimi stabiliti.
+
 ## 3. Validazione (max 100 parole)
 Per ogni collezione, spiegare i vincoli imposti nel validatore e il motivo di ciascuno, ad esempio, quale errore nei dati previene. Indicare anche un vincolo che si è deciso di non imporre, e perché.
 Esempio di inserimento rifiutato: [file] → [regola violata] → [messaggio d'errore]
