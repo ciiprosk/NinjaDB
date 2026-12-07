@@ -26,85 +26,38 @@ Alternativa scartata (eventuale): Embedding completo delle run nel documento `ga
 Operazioni che motivano la scelta: OP1, OP3, OP6
 Rischio al crescere dei dati: Lo storico `speedrun` può crescere senza limiti a livello di collezione, mentre gli array `top_runs` sono bounded. È necessario mantenere la coerenza tra lo storico e le classifiche materializzate.
 
+Esempio per `games`:
+-------------------------------------------
+
+```json
+{
+    _id: 527,
+    join_key: "serioussam3bfe",
+    igdb: {
+        name: "Serious Sam 3: BFE"
+    }
+}
+```
+
 Esempio per `leaderboards`:
 -------------------------------------------
 ```json
 {
-  "_id": "6b1181a57c27b097b44a1b6f",
-  "game_id": "pd0w2vw1",
-  "category_id": "7dg068xk",
-  "top_runs": [
-    {
-      "run_id": "zpwvr0xy",
-      "player_id": "v8l0we48",
-      "primary_time_s": 1880,
-      "date": "2023-08-14",
-      "video_url": "https://www.youtube.com/watch?v=iG-lSS4H1gA"
-    },
-    {
-      "run_id": "zx8p0qem",
-      "player_id": "v8l0we48",
-      "primary_time_s": 1906,
-      "date": "2022-11-04",
-      "video_url": "https://www.youtube.com/watch?v=MA2uIZyrvhM"
-    },
-    {
-      "run_id": "m3xvngdm",
-      "player_id": "v8l0we48",
-      "primary_time_s": 1930,
-      "date": "2022-10-19",
-      "video_url": "https://www.youtube.com/watch?v=huEDzrvHd0A"
-    },
-    {
-      "run_id": "yodlq5dm",
-      "player_id": "v8l0we48",
-      "primary_time_s": 1945,
-      "date": "2022-09-17",
-      "video_url": "https://www.youtube.com/watch?v=lIUN36SUwVs"
-    },
-    {
-      "run_id": "y8jjd6dz",
-      "player_id": "v8l0we48",
-      "primary_time_s": 1959,
-      "date": "2022-01-15",
-      "video_url": "https://www.youtube.com/watch?v=nzv6fogwZ8k"
-    },
-    {
-      "run_id": "zqjl89rm",
-      "player_id": "8q64qv0j",
-      "primary_time_s": 2005,
-      "date": "2023-08-27",
-      "video_url": "https://www.twitch.tv/videos/1911209364"
-    },
-    {
-      "run_id": "ydeo91qm",
-      "player_id": "v8l0we48",
-      "primary_time_s": 2034,
-      "date": "2021-11-02",
-      "video_url": "https://www.youtube.com/watch?v=EKq5tFrAunc"
-    },
-    {
-      "run_id": "zq00p98y",
-      "player_id": "5j5wonqj",
-      "primary_time_s": 2067,
-      "date": "2022-01-17",
-      "video_url": "https://youtu.be/0Bogtt_JlzE"
-    },
-    {
-      "run_id": "y42j9rkm",
-      "player_id": "v8l0we48",
-      "primary_time_s": 2068,
-      "date": "2021-03-13",
-      "video_url": "https://www.youtube.com/watch?v=OGyCJrynIoA"
-    },
-    {
-      "run_id": "yl68od3y",
-      "player_id": "8q64qv0j",
-      "primary_time_s": 2070,
-      "date": "2023-08-25",
-      "video_url": "https://www.twitch.tv/videos/1909560813"
-    }
-  ]
+    _id: "527:7dg8pg24",
+    igdb_id: 527,
+    game_id: "n268oo1p",
+    category_id: "7dg8pg24",
+    category_name: "Any%",
+    total_runs: 139,
+    top_runs: [
+        {
+            run_id: "zg67novm",
+            player_id: "j2002ylx",
+            primary_time_s: 321,
+            date: "2025-05-01",
+            video_url: "https://www.youtube.com/watch?v=T3t7uA8t41c"
+        }
+    ]
 }
 ```
 
@@ -112,16 +65,16 @@ Esempio per `speedrun`:
 -------------------------------------------
 ```json
 {
-  _id: 'zpwvr0xy',
-  game_id: 'pd0w2vw1',
-  category_id: '7dg068xk',
-  player_id: 'v8l0we48',
-  primary_time_s: 1880,
-  video_url: 'https://www.youtube.com/watch?v=iG-lSS4H1gA',
-  date: '2023-08-14',
-  platform_id: '4p9zjrer',
-  emulated: false,
-  region_id: null
+  _id: "zg67novm",
+    game_id: "n268oo1p",
+    igdb_id: 527,
+    category_id: "7dg8pg24",
+    player_id: "j2002ylx",
+    primary_time_s: 321,
+    date: "2025-05-01",
+    video_url: "https://www.youtube.com/watch?v=T3t7uA8t41c",
+    platform_id: "8gej2n93",
+    emulated: false
 }
 ```
 
@@ -137,69 +90,37 @@ Esempio:
 -------------------------------------------
 ```json
 {
-  "_id": 19565,
-  "join_key": "marvelsspiderman",
-  "igdb": {
-    "name": "Marvel's Spider-Man",
-    "first_release_date": "2018-09-07T00:00:00+00:00",
-    "genres": [
-      "Hack and slash/Beat 'em up",
-      "Adventure"
-    ],
-    "platforms": ["PlayStation 4"],
-    "themes": [
-      "Action",
-      "Stealth",
-      "Drama",
-      "Open world"
-    ],
-    "collections": ["Marvel's Spider-Man"],
-    "franchises": ["Spider-Man", "Marvel"],
-    "developers": [
-      "Sony Interactive Entertainment",
-      "Insomniac Games"
-    ]
-  },
-  "hltb": {
-    "count_playing": 66,
-    "count_backlog": 3304,
-    "count_comp": 12553,
-    "count_retired": 217,
-    "count_total": 17854,
-    "comp_main": 61213,
-    "comp_main_med": 61200,
-    "comp_plus": 91791,
-    "comp_plus_med": 90000,
-    "comp_100": 126790,
-    "comp_100_med": 122400,
-    "platform_breakdown": [
-      {
-        "platform_comp_main": 18000,
-        "platform_comp_plus": 0,
-        "platform_comp_100": 37920,
-        "platform_comp_low": 14400,
-        "platform_comp_high": 46800
-      }
-    ]
-  },
-  "metacritic": {
-    "metascore": 87,
-    "metascore_count": 116,
-    "userscore": 87,
-    "userscore_count": 10686
-  },
-  "steam": {
-    "metascore": 87,
-    "is_metacritic_fallback": false
-  },
-  "opencritic": {
-    "average_score": 87.31,
-    "reviews_count": 2649
-  },
-  "games_source_join_keys": [
-    "marvelsspiderman_2018",
-    "marvelsspiderman"
-  ]
+    _id: 527,
+    join_key: "serioussam3bfe",
+    igdb: {
+        name: "Serious Sam 3: BFE",
+        first_release_date: "2011-11-22T00:00:00+00:00"
+    },
+    hltb: {
+        count_backlog: 5525,
+        count_comp: 1669,
+        count_retired: 715,
+        count_total: 9609,
+        comp_main_med: 36000,
+        comp_plus_med: 50400,
+        comp_100_med: 87600
+    },
+    metacritic: {
+        metascore: 72,
+        metascore_count: 53,
+        userscore: 80,
+        userscore_count: 806
+    },
+    steam: {
+        total_positive: 5101,
+        total_negative: 831,
+        total_reviews: 5932,
+        positive_ratio: 85.99
+    },
+    opencritic: {
+        average_score: 82.87,
+        reviews_count: 313
+    }
 }
 ```
 
@@ -211,147 +132,53 @@ Alternativa scartata (eventuale): Referencing, perché le recensioni selezionate
 Operazioni che motivano la scelta: OP2
 Rischio al crescere dei dati: Trascurabile, poiché gli array sono limitati durante il preprocessing a un massimo di 6 recensioni OpenCritic/MetaCritic (2 positive, 2 neutre e 2 negative se presenti) e 6 di Steam (3 positive e 3 negative se presenti), evitando una crescita incontrollata dei documenti.
 
-Esempio:
+Esempio per `reviews`:
 -------------------------------------------
 ```json
 {
-  _id: 19565,
-  join_key: 'marvelsspiderman',
-  igdb: {
-    name: "Marvel's Spider-Man",
-    first_release_date: '2018-09-07T00:00:00+00:00',
-    genres: [
-      "Hack and slash/Beat 'em up",
-      'Adventure'
-    ],
-    platforms: [
-      'PlayStation 4'
-    ],
-    themes: [
-      'Action',
-      'Stealth',
-      'Drama',
-      'Open world'
-    ],
-    collections: [
-      "Marvel's Spider-Man"
-    ],
-    franchises: [
-      'Spider-Man',
-      'Marvel'
-    ],
-    developers: [
-      'Sony Interactive Entertainment',
-      'Insomniac Games'
-    ]
-  },
-  hltb: {
-    count_backlog: 3304,
-    count_comp: 12553,
-    count_retired: 217,
-    count_total: 17854,
-    comp_main_med: 61200,
-    comp_plus_med: 90000,
-    comp_100_med: 122400,
-    platform_breakdown: [
-      {
-        platform_comp_main: 18000,
-        platform_comp_plus: 0,
-        platform_comp_100: 37920,
-        platform_comp_high: 46800
-      }
-    ]
-  },
-  metacritic: {
-    metascore: 87,
-    metascore_count: 116,
-    userscore: 87,
-    userscore_count: 10686
-  },
-  steam: {
-    metascore: 87,
-    is_metacritic_fallback: false
-  },
-  opencritic: {
-    average_score: 87.31,
-    reviews_count: 2649
-  },
-  games_source_join_keys: [
-    'marvelsspiderman_2018',
-    'marvelsspiderman'
-  ],
-  reviews: {
-    critic_reviews: [
-      {
-        review_id: ObjectId('6b05c51fa0a92247708e8199'),
-        bucket: 'critic_medium',
-        source: 'opencritic',
-        source_type: 'critic',
-        score: {
-          raw: 70,
-          normalized_100: 70
-        },
-        date: ISODate('2018-09-04T00:00:00.000Z'),
-        text: "Insomniac IS doing a lot of things right with Spider-Man. The superhero feeling is perfect, and fans of Spider-Man will find plenty of references to the universe. But the game lacks something that is difficult to pinpoint. Not many of its ridiculous amount of side missions feel unique, and the main story lacks tension. Spider-Man is a beautiful, charming and creative game, but it's also repetitive and too ambitious for its own good.",
-        author: '',
-        publication_name: 'M3',
-        platform: 'PlayStation 4'
-      },
-      {
-        review_id: ObjectId('6b05c51fa0a92247708e819a'),
-        bucket: 'critic_medium',
-        source: 'opencritic',
-        source_type: 'critic',
-        score: {
-          raw: 70,
-          normalized_100: 70
-        },
-        date: ISODate('2018-09-04T00:00:00.000Z'),
-        text: 'The best Spider-Man game ever made… but only just, since it fails to move the superhero video game genre forward in any important way.',
-        author: '',
-        publication_name: 'Metro GameCentral',
-        platform: 'PlayStation 4'
-      },
-      {
-        review_id: ObjectId('6b05c51fa0a92247708e812b'),
-        bucket: 'critic_high',
-        source: 'opencritic',
-        source_type: 'critic',
-        score: {
-          raw: 100,
-          normalized_100: 100
-        },
-        date: ISODate('2018-09-04T00:00:00.000Z'),
-        text: 'I can’t stop thinking about this game. If I’m not playing it, I want to be. The web-slinging is brilliant, the combat is deceptively deep and diverse, and there are a million things to do. The story is emotional, resonant, and teases fans of the series in countless ways. It’s one of the best looking games of the year, and honestly, one of the best games I’ve ever played, full stop.',
-        author: '',
-        publication_name: 'COGconnected',
-        platform: 'PlayStation 4'
-      },
-      {
-        review_id: ObjectId('6b05c51fa0a92247708e812c'),
-        bucket: 'critic_high',
-        source: 'opencritic',
-        source_type: 'critic',
-        score: {
-          raw: 100,
-          normalized_100: 100
-        },
-        date: ISODate('2018-09-04T00:00:00.000Z'),
-        text: 'It’s hard to fault Marvel’s Spider-Man in a lot of areas as Insomniac has taken their game to the next level. As a developer, they have gone from strength to strength and Spider-Man is a culmination of their past hits. There’s a stunning verticality that compliments the game’s watertight mechanics and, despite the literal boundaries, still makes the city seem boundless. If you’re a Marvel die-hard, there’s enough fanfare here to sink a ship as Spider-Man emerges as the new gold standard. Spider-Man is, without question, the best superhero game ever.',
-        author: '',
-        publication_name: 'Press Start Australia',
-        platform: 'PlayStation 4'
-      }
-    ],
-    steam_users: []
-  }
+    _id: ObjectId("6b05c535a0a9224770a1b601"),
+    game: {
+        join_key: "serioussam3bfe",
+        igdb_id: 527
+    },
+    source: "steam",
+    source_type: "user",
+    score: {
+        kind: "recommendation",
+        normalized_100: null
+    },
+    text: "An absolute blast for anyone who loves old-school first-person shooters.",
+    voted_up: true
+}
+```
+Esempio per `reviews`:
+-------------------------------------------
+```json
+{
+    _id: 527,
+    igdb: {
+        name: "Serious Sam 3: BFE"
+    },
+    reviews: {
+        steam_users: [
+            {
+                review_id: ObjectId("6b05c535a0a9224770a1b601"),
+                bucket: "steam_positive",
+                source: "steam",
+                source_type: "user",
+                voted_up: true
+            }
+        ]
+    }
 }
 ```
 
 Nota: Il gioco "Marvel's Spiderman" presenta 4 recensioni critiche selezionate da OpenCritic e nessuna recensione Steam eleggibile secondo i criteri di preprocessing. Gli array possono contenere un numero di elementi inferiore ai limiti massimi stabiliti.
 
 ## 3. Validazione (max 100 parole)
+
 Vincoli imposti per collezione:
+
 - `games`: `_id` intero ≥ 0, `join_key` minuscola alfanumerica, `igdb.name` non vuoto, punteggi 0-100. Principalmente per evitare duplicati, join con `reviews` rotti e scale errate.
 - `reviews`: `source` e `source_type` come enum, `text` non vuoto. Impediscono fonti non normalizzate e recensioni vuote.
 - `speedruns`: `primary_time_s` ≥ 0, `date` in formato YYYY-MM-DD. Evitano tempi negativi e date errate.
@@ -359,7 +186,7 @@ Vincoli imposti per collezione:
 
 Esempio di inserimento rifiutato: `speedruns` → `primary_time_s` < 0 → `Document failed validation` (codice 121)
 
-```javascript
+```js
 db.speedruns.insertOne({
   _id: 'm3orkgwm', game_id: 'pd0w2vw1', igdb_id: 19565,
   category_id: 'q25776jd', player_id: 'zxzpw7ej',
@@ -373,7 +200,6 @@ Vincolo NON imposto e motivo: L'obbligatorietà delle metriche e recensioni meta
 
 
 ## 4. CRUD (max 80 parole)
-
 | Operazione | File | OP di riferimento (sezione 1) |
 |------------|------|-------------------|
 | Create (inserimento speedrun e recensione) | `crud/01_create.js` | OP6 |
@@ -383,6 +209,8 @@ Vincolo NON imposto e motivo: L'obbligatorietà delle metriche e recensioni meta
 
 **Coerenza dei dati duplicati:**
 L'inserimento o la rimozione di una speedrun in `speedruns` viene propagata atomicamente su `leaderboards` aggiornando `total_runs` (`$inc`) e l'array annidato `top_runs` tramite `$push` (con `$sort` e `$slice: 10`) o `$pull`. Analogamente, la creazione o cancellazione di una recensione in `reviews` aggiorna i contatori aggregati e il *Subset Pattern* `games.reviews.steam_users` (`$push` con `$slice: -6` o `$pull`), impedendo disallineamenti e crescita illimitata degli array.
+
+
 
 ## 5. Indici (max 100 parole per indice)
 | Indice | OP servite | Stage prima → dopo | docsExamined prima → dopo | keysExamined | nReturned | ms prima → dopo | File explain |
