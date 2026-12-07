@@ -224,11 +224,16 @@ Vincolo NON imposto e motivo:
 
 
 ## 4. CRUD (max 80 parole)
+
 | Operazione | File | OP di riferimento (sezione 1) |
 |------------|------|-------------------|
-Coerenza dei dati duplicati:
+| Create (inserimento speedrun e recensione) | `crud/01_create.js` | OP6 |
+| Read (lettura Top 10 e scheda gioco con subset) | `crud/02_read.js` | OP1, OP2 |
+| Update (`$push`/`$sort`/`$slice` + `upsert` leaderboard) | `crud/03_update.js` | OP6 |
+| Delete (`$pull` su array annidato e riallineamento) | `crud/04_delete.js` | OP1, OP6 |
 
-
+**Coerenza dei dati duplicati:**
+L'inserimento o la rimozione di una speedrun in `speedruns` viene propagata atomicamente su `leaderboards` aggiornando `total_runs` (`$inc`) e l'array annidato `top_runs` tramite `$push` (con `$sort` e `$slice: 10`) o `$pull`. Analogamente, la creazione o cancellazione di una recensione in `reviews` aggiorna i contatori aggregati e il *Subset Pattern* `games.reviews.steam_users` (`$push` con `$slice: -6` o `$pull`), impedendo disallineamenti e crescita illimitata degli array.
 
 ## 5. Indici (max 100 parole per indice)
 | Indice | OP servite | Stage prima → dopo | docsExamined prima → dopo | keysExamined | nReturned | ms prima → dopo | File explain |
