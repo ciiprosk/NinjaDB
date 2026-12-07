@@ -1,5 +1,3 @@
-use ninjaDB
-=
 // 1. CREATE: Nuova speedrun in speedruns (OP6 - parte 1)
 //    Tempo 400.5s: entrerà al 5° posto nella leaderboard "527:7dg8pg24"
 

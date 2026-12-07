@@ -1,7 +1,6 @@
 // ============================================================================
 // CRUD - 04_delete.js: Cancellazione e ripristino integrita' denormalizzata
 // ============================================================================
-use ninjaDB;
 
 print("=== OP_D1: Rimozione run di test e ricalcolo Top 10 reale su leaderboards ===");
 

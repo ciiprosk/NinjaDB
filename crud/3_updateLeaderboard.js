@@ -16,8 +16,6 @@ Nel filtro { _id: "527:7dg8pg24", "top_runs.run_id": "run_test_op6_527" }, Mongo
 Nel $set, il segnaposto $ in "top_runs.$.video_url" viene sostituito automaticamente da MongoDB con quell'indice (top_runs.4.video_url), aggiornando solo il link video di quella specifica run senza toccare gli altri 9 record della classifica.
 */
 
-use ninjaDB
-
 // 1. UPDATE su array annidato + UPSERT (OP6 - parte 2):
 //    Inserisce run_test_op6_527 (400.5s) al 5° posto in top_runs e scarta il 10° (mk4g73xy - 485s)
 db.leaderboards.updateOne(
