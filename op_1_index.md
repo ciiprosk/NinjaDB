@@ -171,7 +171,7 @@ db.leaderboards.findOne(
 
 ```
 
-## output dopo inserimento db.leaderboards.createIndex({ igdb_id: 1, category_name: 1 })
+## Output dopo inserimento db.leaderboards.createIndex({ igdb_id: 1, category_name: 1 })
 
 ```
 {
