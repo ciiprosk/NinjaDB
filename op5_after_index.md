@@ -340,5 +340,7 @@ db.games.aggregate([
 ## Commenti
 
 Come si può notare nell'output successivo alla creazione dell'indice multikey ```{ "igdb.franchises": 1 }```, il piano di esecuzione sostituisce la scansione lineare con un accesso diretto tramite indice (```IXSCAN``` seguito da ```FETCH```), leggendo esclusivamente le 362 chiavi e i 362 documenti effettivamente restituiti (```keysExamined```: 362, ```docsExamined```: 362). 
+
 _Nota: l'indice creato è un indice multikey in quanto igdb.franchises è un array di stringhe_
+
 Dal confronto tra il prima e il dopo la craezione dell'indice si nota una riduzione drastica dei documenti ispezionati (da 386.544 a 362) e un abbattimento del tempo di esecuzione da 1.335 ms a 9 ms, data la dimensione ridotta del sottoinsieme filtrato.
