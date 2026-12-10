@@ -37,7 +37,7 @@ db.games.aggregate([
 ]);
 ```
 
-## Output
+## Output dopo inserimento di dell'indice igdb.franchises
 
 ```{
   "explainVersion": "1",
