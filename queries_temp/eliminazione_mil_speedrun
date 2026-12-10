@@ -1,0 +1,27 @@
+const d = db.getSiblingDB("ninjaDB");
+
+print("=== 1. RIMOZIONE SPEEDRUN SENZA igdb_id ===");
+const delRes = d.speedruns.deleteMany({ igdb_id: { $not: { $type: "int" } } });
+printjson(delRes);
+
+print("\n=== 2. AGGIORNAMENTO VALIDATORE $jsonSchema SU speedruns ===");
+const info = d.getCollectionInfos({ name: "speedruns" })[0];
+const validator = info.options.validator;
+if (!validator.$jsonSchema.required.includes("igdb_id")) {
+  validator.$jsonSchema.required.push("igdb_id");
+}
+validator.$jsonSchema.properties.igdb_id.description =
+  "ID canonico IGDB del gioco, obbligatorio e non negativo";
+
+printjson(d.runCommand({
+  collMod: "speedruns",
+  validator: validator
+}));
+
+print("\n=== 3. VERIFICA INTEGRITÀ FINALE SU TUTTO ninjaDB ===");
+for (const collName of ["games", "reviews", "speedruns", "leaderboards"]) {
+  const cInfo = d.getCollectionInfos({ name: collName })[0];
+  const violazioni = d.getCollection(collName).countDocuments({ $nor: [cInfo.options.validator] });
+  const totale = d.getCollection(collName).countDocuments({});
+  print(`${collName.padEnd(14)} -> Documenti: ${totale.toString().padEnd(8)} | Violazioni $jsonSchema: ${violazioni}`);
+}
