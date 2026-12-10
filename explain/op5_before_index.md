@@ -40,10 +40,10 @@ db.games.aggregate([
 
 ```
 "nReturned": 362,
-          "executionTimeMillis": 1335,
-          "executionTimeMicros": 1335651,
-          "totalKeysExamined": 0,
-          "totalDocsExamined": 386544,
+"executionTimeMillis": 1335,
+"executionTimeMicros": 1335651,
+"totalKeysExamined": 0,
+"totalDocsExamined": 386544,
 ```
 
 ## Commento
