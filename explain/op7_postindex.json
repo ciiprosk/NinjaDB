@@ -1,253 +1,253 @@
 {
-  explainVersion: '1',
-  queryPlanner: {
-    namespace: 'ninjaDB.speedruns',
-    indexFilterSet: false,
-    parsedQuery: {
-      '$and': [
+  "explainVersion": "1",
+  "queryPlanner": {
+    "namespace": "ninjaDB.speedruns",
+    "indexFilterSet": false,
+    "parsedQuery": {
+      "$and": [
         {
-          category_id: {
-            '$eq': 'wk6jz5rd'
+          "category_id": {
+            "$eq": "wk6jz5rd"
           }
         },
         {
-          emulated: {
-            '$eq': false
+          "emulated": {
+            "$eq": false
           }
         },
         {
-          igdb_id: {
-            '$eq': 1026
+          "igdb_id": {
+            "$eq": 1026
           }
         },
         {
-          platform_id: {
-            '$eq': '83exk6l5'
+          "platform_id": {
+            "$eq": "83exk6l5"
           }
         },
         {
-          primary_time_s: {
-            '$gt': 0
+          "primary_time_s": {
+            "$gt": 0
           }
         }
       ]
     },
-    queryHash: 'D4FA769F',
-    planCacheKey: 'E7A9604B',
-    optimizationTimeMillis: 0,
-    maxIndexedOrSolutionsReached: false,
-    maxIndexedAndSolutionsReached: false,
-    maxScansToExplodeReached: false,
-    winningPlan: {
-      stage: 'LIMIT',
-      limitAmount: 5,
-      inputStage: {
-        stage: 'PROJECTION_SIMPLE',
-        transformBy: {
-          _id: 1,
-          emulated: 1,
-          primary_time_s: 1,
-          player_id: 1,
-          date: 1,
-          video_url: 1
+    "queryHash": "D4FA769F",
+    "planCacheKey": "E7A9604B",
+    "optimizationTimeMillis": 0,
+    "maxIndexedOrSolutionsReached": false,
+    "maxIndexedAndSolutionsReached": false,
+    "maxScansToExplodeReached": false,
+    "winningPlan": {
+      "stage": "LIMIT",
+      "limitAmount": 5,
+      "inputStage": {
+        "stage": "PROJECTION_SIMPLE",
+        "transformBy": {
+          "_id": 1,
+          "emulated": 1,
+          "primary_time_s": 1,
+          "player_id": 1,
+          "date": 1,
+          "video_url": 1
         },
-        inputStage: {
-          stage: 'FETCH',
-          inputStage: {
-            stage: 'IXSCAN',
-            keyPattern: {
-              igdb_id: 1,
-              platform_id: 1,
-              category_id: 1,
-              emulated: 1,
-              primary_time_s: 1
+        "inputStage": {
+          "stage": "FETCH",
+          "inputStage": {
+            "stage": "IXSCAN",
+            "keyPattern": {
+              "igdb_id": 1,
+              "platform_id": 1,
+              "category_id": 1,
+              "emulated": 1,
+              "primary_time_s": 1
             },
-            indexName: 'idx_speedrun_emulations',
-            isMultiKey: false,
-            multiKeyPaths: {
-              igdb_id: [],
-              platform_id: [],
-              category_id: [],
-              emulated: [],
-              primary_time_s: []
+            "indexName": "idx_speedrun_emulations",
+            "isMultiKey": false,
+            "multiKeyPaths": {
+              "igdb_id": [],
+              "platform_id": [],
+              "category_id": [],
+              "emulated": [],
+              "primary_time_s": []
             },
-            isUnique: false,
-            isSparse: false,
-            isPartial: false,
-            indexVersion: 2,
-            direction: 'forward',
-            indexBounds: {
-              igdb_id: [
-                '[1026, 1026]'
+            "isUnique": false,
+            "isSparse": false,
+            "isPartial": false,
+            "indexVersion": 2,
+            "direction": "forward",
+            "indexBounds": {
+              "igdb_id": [
+                "[1026, 1026]"
               ],
-              platform_id: [
-                '["83exk6l5", "83exk6l5"]'
+              "platform_id": [
+                "[\"83exk6l5\", \"83exk6l5\"]"
               ],
-              category_id: [
-                '["wk6jz5rd", "wk6jz5rd"]'
+              "category_id": [
+                "[\"wk6jz5rd\", \"wk6jz5rd\"]"
               ],
-              emulated: [
-                '[false, false]'
+              "emulated": [
+                "[false, false]"
               ],
-              primary_time_s: [
-                '(0, inf.0]'
+              "primary_time_s": [
+                "(0, inf.0]"
               ]
             }
           }
         }
       }
     },
-    rejectedPlans: []
+    "rejectedPlans": []
   },
-  executionStats: {
-    executionSuccess: true,
-    nReturned: 5,
-    executionTimeMillis: 1,
-    totalKeysExamined: 5,
-    totalDocsExamined: 5,
-    executionStages: {
-      stage: 'LIMIT',
-      nReturned: 5,
-      executionTimeMillisEstimate: 0,
-      works: 6,
-      advanced: 5,
-      needTime: 0,
-      needYield: 0,
-      saveState: 0,
-      restoreState: 0,
-      isEOF: 1,
-      limitAmount: 5,
-      inputStage: {
-        stage: 'PROJECTION_SIMPLE',
-        nReturned: 5,
-        executionTimeMillisEstimate: 0,
-        works: 5,
-        advanced: 5,
-        needTime: 0,
-        needYield: 0,
-        saveState: 0,
-        restoreState: 0,
-        isEOF: 0,
-        transformBy: {
-          _id: 1,
-          emulated: 1,
-          primary_time_s: 1,
-          player_id: 1,
-          date: 1,
-          video_url: 1
+  "executionStats": {
+    "executionSuccess": true,
+    "nReturned": 5,
+    "executionTimeMillis": 1,
+    "totalKeysExamined": 5,
+    "totalDocsExamined": 5,
+    "executionStages": {
+      "stage": "LIMIT",
+      "nReturned": 5,
+      "executionTimeMillisEstimate": 0,
+      "works": 6,
+      "advanced": 5,
+      "needTime": 0,
+      "needYield": 0,
+      "saveState": 0,
+      "restoreState": 0,
+      "isEOF": 1,
+      "limitAmount": 5,
+      "inputStage": {
+        "stage": "PROJECTION_SIMPLE",
+        "nReturned": 5,
+        "executionTimeMillisEstimate": 0,
+        "works": 5,
+        "advanced": 5,
+        "needTime": 0,
+        "needYield": 0,
+        "saveState": 0,
+        "restoreState": 0,
+        "isEOF": 0,
+        "transformBy": {
+          "_id": 1,
+          "emulated": 1,
+          "primary_time_s": 1,
+          "player_id": 1,
+          "date": 1,
+          "video_url": 1
         },
-        inputStage: {
-          stage: 'FETCH',
-          nReturned: 5,
-          executionTimeMillisEstimate: 0,
-          works: 5,
-          advanced: 5,
-          needTime: 0,
-          needYield: 0,
-          saveState: 0,
-          restoreState: 0,
-          isEOF: 0,
-          docsExamined: 5,
-          alreadyHasObj: 0,
-          inputStage: {
-            stage: 'IXSCAN',
-            nReturned: 5,
-            executionTimeMillisEstimate: 0,
-            works: 5,
-            advanced: 5,
-            needTime: 0,
-            needYield: 0,
-            saveState: 0,
-            restoreState: 0,
-            isEOF: 0,
-            keyPattern: {
-              igdb_id: 1,
-              platform_id: 1,
-              category_id: 1,
-              emulated: 1,
-              primary_time_s: 1
+        "inputStage": {
+          "stage": "FETCH",
+          "nReturned": 5,
+          "executionTimeMillisEstimate": 0,
+          "works": 5,
+          "advanced": 5,
+          "needTime": 0,
+          "needYield": 0,
+          "saveState": 0,
+          "restoreState": 0,
+          "isEOF": 0,
+          "docsExamined": 5,
+          "alreadyHasObj": 0,
+          "inputStage": {
+            "stage": "IXSCAN",
+            "nReturned": 5,
+            "executionTimeMillisEstimate": 0,
+            "works": 5,
+            "advanced": 5,
+            "needTime": 0,
+            "needYield": 0,
+            "saveState": 0,
+            "restoreState": 0,
+            "isEOF": 0,
+            "keyPattern": {
+              "igdb_id": 1,
+              "platform_id": 1,
+              "category_id": 1,
+              "emulated": 1,
+              "primary_time_s": 1
             },
-            indexName: 'idx_speedrun_emulations',
-            isMultiKey: false,
-            multiKeyPaths: {
-              igdb_id: [],
-              platform_id: [],
-              category_id: [],
-              emulated: [],
-              primary_time_s: []
+            "indexName": "idx_speedrun_emulations",
+            "isMultiKey": false,
+            "multiKeyPaths": {
+              "igdb_id": [],
+              "platform_id": [],
+              "category_id": [],
+              "emulated": [],
+              "primary_time_s": []
             },
-            isUnique: false,
-            isSparse: false,
-            isPartial: false,
-            indexVersion: 2,
-            direction: 'forward',
-            indexBounds: {
-              igdb_id: [
-                '[1026, 1026]'
+            "isUnique": false,
+            "isSparse": false,
+            "isPartial": false,
+            "indexVersion": 2,
+            "direction": "forward",
+            "indexBounds": {
+              "igdb_id": [
+                "[1026, 1026]"
               ],
-              platform_id: [
-                '["83exk6l5", "83exk6l5"]'
+              "platform_id": [
+                "[\"83exk6l5\", \"83exk6l5\"]"
               ],
-              category_id: [
-                '["wk6jz5rd", "wk6jz5rd"]'
+              "category_id": [
+                "[\"wk6jz5rd\", \"wk6jz5rd\"]"
               ],
-              emulated: [
-                '[false, false]'
+              "emulated": [
+                "[false, false]"
               ],
-              primary_time_s: [
-                '(0, inf.0]'
+              "primary_time_s": [
+                "(0, inf.0]"
               ]
             },
-            keysExamined: 5,
-            seeks: 1,
-            dupsTested: 0,
-            dupsDropped: 0
+            "keysExamined": 5,
+            "seeks": 1,
+            "dupsTested": 0,
+            "dupsDropped": 0
           }
         }
       }
     }
   },
-  command: {
-    find: 'speedruns',
-    filter: {
-      igdb_id: 1026,
-      platform_id: '83exk6l5',
-      category_id: 'wk6jz5rd',
-      emulated: false,
-      primary_time_s: {
-        '$gt': 0
+  "command": {
+    "find": "speedruns",
+    "filter": {
+      "igdb_id": 1026,
+      "platform_id": "83exk6l5",
+      "category_id": "wk6jz5rd",
+      "emulated": false,
+      "primary_time_s": {
+        "$gt": 0
       }
     },
-    sort: {
-      primary_time_s: 1
+    "sort": {
+      "primary_time_s": 1
     },
-    projection: {
-      _id: 1,
-      emulated: 1,
-      primary_time_s: 1,
-      player_id: 1,
-      date: 1,
-      video_url: 1
+    "projection": {
+      "_id": 1,
+      "emulated": 1,
+      "primary_time_s": 1,
+      "player_id": 1,
+      "date": 1,
+      "video_url": 1
     },
-    limit: 5,
-    '$db': 'ninjaDB'
+    "limit": 5,
+    "$db": "ninjaDB"
   },
-  serverInfo: {
-    host: 'omar-silano-ThinkPad-T14s-Gen-1',
-    port: 27017,
-    version: '7.0.48',
-    gitVersion: '6937736f0539a5d4c8edb2970255b9369cb385a5'
+  "serverInfo": {
+    "host": "omar-silano-ThinkPad-T14s-Gen-1",
+    "port": 27017,
+    "version": "7.0.48",
+    "gitVersion": "6937736f0539a5d4c8edb2970255b9369cb385a5"
   },
-  serverParameters: {
-    internalQueryFacetBufferSizeBytes: 104857600,
-    internalQueryFacetMaxOutputDocSizeBytes: 104857600,
-    internalLookupStageIntermediateDocumentMaxSizeBytes: 104857600,
-    internalDocumentSourceGroupMaxMemoryBytes: 104857600,
-    internalQueryMaxBlockingSortMemoryUsageBytes: 104857600,
-    internalQueryProhibitBlockingMergeOnMongoS: 0,
-    internalQueryMaxAddToSetBytes: 104857600,
-    internalDocumentSourceSetWindowFieldsMaxMemoryBytes: 104857600,
-    internalQueryFrameworkControl: 'forceClassicEngine'
+  "serverParameters": {
+    "internalQueryFacetBufferSizeBytes": 104857600,
+    "internalQueryFacetMaxOutputDocSizeBytes": 104857600,
+    "internalLookupStageIntermediateDocumentMaxSizeBytes": 104857600,
+    "internalDocumentSourceGroupMaxMemoryBytes": 104857600,
+    "internalQueryMaxBlockingSortMemoryUsageBytes": 104857600,
+    "internalQueryProhibitBlockingMergeOnMongoS": 0,
+    "internalQueryMaxAddToSetBytes": 104857600,
+    "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": 104857600,
+    "internalQueryFrameworkControl": "forceClassicEngine"
   },
-  ok: 1
+  "ok": 1
 }
