@@ -1,0 +1,396 @@
+{
+  "explainVersion": "1",
+  "stages": [
+    {
+      "$cursor": {
+        "queryPlanner": {
+          "namespace": "ninjaDB.speedruns",
+          "indexFilterSet": false,
+          "parsedQuery": {
+            "$and": [
+              {
+                "igdb_id": {
+                  "$gt": 0
+                }
+              },
+              {
+                "primary_time_s": {
+                  "$gt": 0
+                }
+              }
+            ]
+          },
+          "queryHash": "A239053A",
+          "planCacheKey": "1A483298",
+          "optimizationTimeMillis": 0,
+          "maxIndexedOrSolutionsReached": false,
+          "maxIndexedAndSolutionsReached": false,
+          "maxScansToExplodeReached": false,
+          "winningPlan": {
+            "stage": "PROJECTION_SIMPLE",
+            "transformBy": {
+              "category_id": 1,
+              "category_name": 1,
+              "igdb_id": 1,
+              "primary_time_s": 1,
+              "_id": 0
+            },
+            "inputStage": {
+              "stage": "FETCH",
+              "inputStage": {
+                "stage": "IXSCAN",
+                "keyPattern": {
+                  "igdb_id": 1,
+                  "platform_id": 1,
+                  "category_id": 1,
+                  "emulated": 1,
+                  "primary_time_s": 1
+                },
+                "indexName": "idx_speedrun_emulations",
+                "isMultiKey": false,
+                "multiKeyPaths": {
+                  "igdb_id": [],
+                  "platform_id": [],
+                  "category_id": [],
+                  "emulated": [],
+                  "primary_time_s": []
+                },
+                "isUnique": false,
+                "isSparse": false,
+                "isPartial": false,
+                "indexVersion": 2,
+                "direction": "forward",
+                "indexBounds": {
+                  "igdb_id": [
+                    "(0, inf.0]"
+                  ],
+                  "platform_id": [
+                    "[MinKey, MaxKey]"
+                  ],
+                  "category_id": [
+                    "[MinKey, MaxKey]"
+                  ],
+                  "emulated": [
+                    "[MinKey, MaxKey]"
+                  ],
+                  "primary_time_s": [
+                    "(0, inf.0]"
+                  ]
+                }
+              }
+            }
+          },
+          "rejectedPlans": []
+        },
+        "executionStats": {
+          "executionSuccess": true,
+          "nReturned": 3711182,
+          "executionTimeMillis": 17196,
+          "totalKeysExamined": 3711182,
+          "totalDocsExamined": 3711182,
+          "executionStages": {
+            "stage": "PROJECTION_SIMPLE",
+            "nReturned": 3711182,
+            "executionTimeMillisEstimate": 3182,
+            "works": 3711183,
+            "advanced": 3711182,
+            "needTime": 0,
+            "needYield": 0,
+            "saveState": 4022,
+            "restoreState": 4022,
+            "isEOF": 1,
+            "transformBy": {
+              "category_id": 1,
+              "category_name": 1,
+              "igdb_id": 1,
+              "primary_time_s": 1,
+              "_id": 0
+            },
+            "inputStage": {
+              "stage": "FETCH",
+              "nReturned": 3711182,
+              "executionTimeMillisEstimate": 2672,
+              "works": 3711183,
+              "advanced": 3711182,
+              "needTime": 0,
+              "needYield": 0,
+              "saveState": 4022,
+              "restoreState": 4022,
+              "isEOF": 1,
+              "docsExamined": 3711182,
+              "alreadyHasObj": 0,
+              "inputStage": {
+                "stage": "IXSCAN",
+                "nReturned": 3711182,
+                "executionTimeMillisEstimate": 1437,
+                "works": 3711183,
+                "advanced": 3711182,
+                "needTime": 0,
+                "needYield": 0,
+                "saveState": 4022,
+                "restoreState": 4022,
+                "isEOF": 1,
+                "keyPattern": {
+                  "igdb_id": 1,
+                  "platform_id": 1,
+                  "category_id": 1,
+                  "emulated": 1,
+                  "primary_time_s": 1
+                },
+                "indexName": "idx_speedrun_emulations",
+                "isMultiKey": false,
+                "multiKeyPaths": {
+                  "igdb_id": [],
+                  "platform_id": [],
+                  "category_id": [],
+                  "emulated": [],
+                  "primary_time_s": []
+                },
+                "isUnique": false,
+                "isSparse": false,
+                "isPartial": false,
+                "indexVersion": 2,
+                "direction": "forward",
+                "indexBounds": {
+                  "igdb_id": [
+                    "(0, inf.0]"
+                  ],
+                  "platform_id": [
+                    "[MinKey, MaxKey]"
+                  ],
+                  "category_id": [
+                    "[MinKey, MaxKey]"
+                  ],
+                  "emulated": [
+                    "[MinKey, MaxKey]"
+                  ],
+                  "primary_time_s": [
+                    "(0, inf.0]"
+                  ]
+                },
+                "keysExamined": 3711182,
+                "seeks": 1,
+                "dupsTested": 0,
+                "dupsDropped": 0
+              }
+            }
+          }
+        }
+      },
+      "nReturned": 3711182,
+      "executionTimeMillisEstimate": 13403
+    },
+    {
+      "$group": {
+        "_id": {
+          "igdb_id": "$igdb_id",
+          "category_id": "$category_id"
+        },
+        "category_name": {
+          "$first": "$category_name"
+        },
+        "n_runs": {
+          "$sum": {
+            "$const": 1
+          }
+        },
+        "best_time": {
+          "$min": "$primary_time_s"
+        },
+        "average_time": {
+          "$avg": "$primary_time_s"
+        }
+      },
+      "maxAccumulatorMemoryUsageBytes": {
+        "category_name": 8882621,
+        "n_runs": 10361088,
+        "best_time": 7770816,
+        "average_time": 11224512
+      },
+      "totalOutputDataSizeBytes": 64357613,
+      "usedDisk": false,
+      "spills": 0,
+      "spilledDataStorageSize": 0,
+      "numBytesSpilledEstimate": 0,
+      "spilledRecords": 0,
+      "nReturned": 107928,
+      "executionTimeMillisEstimate": 17143
+    },
+    {
+      "$sort": {
+        "sortKey": {
+          "n_runs": -1
+        },
+        "limit": 10
+      },
+      "totalDataSizeSortedBytesEstimate": 6005,
+      "usedDisk": false,
+      "spills": 0,
+      "spilledDataStorageSize": 0,
+      "nReturned": 10,
+      "executionTimeMillisEstimate": 17193
+    },
+    {
+      "$lookup": {
+        "from": "games",
+        "as": "game",
+        "localField": "_id.igdb_id",
+        "foreignField": "_id",
+        "unwinding": {
+          "preserveNullAndEmptyArrays": false
+        }
+      },
+      "totalDocsExamined": 10,
+      "totalKeysExamined": 10,
+      "collectionScans": 0,
+      "indexesUsed": [
+        "_id_"
+      ],
+      "nReturned": 10,
+      "executionTimeMillisEstimate": 17195
+    },
+    {
+      "$project": {
+        "category_name": true,
+        "n_runs": true,
+        "best_time": true,
+        "average_time": true,
+        "igdb_id": "$_id.igdb_id",
+        "game_name": "$game.igdb.name",
+        "category_id": "$_id.category_id",
+        "hltb_time_main": {
+          "$ifNull": [
+            "$game.hltb.comp_main_med",
+            {
+              "$const": null
+            }
+          ]
+        },
+        "metacritic_score": {
+          "$ifNull": [
+            "$game.metacritic.metascore",
+            {
+              "$const": null
+            }
+          ]
+        },
+        "opencritic_score": {
+          "$ifNull": [
+            "$game.opencritic.average_score",
+            {
+              "$const": null
+            }
+          ]
+        },
+        "_id": false
+      },
+      "nReturned": 10,
+      "executionTimeMillisEstimate": 17195
+    }
+  ],
+  "serverInfo": {
+    "host": "omar-silano-ThinkPad-T14s-Gen-1",
+    "port": 27017,
+    "version": "7.0.48",
+    "gitVersion": "6937736f0539a5d4c8edb2970255b9369cb385a5"
+  },
+  "serverParameters": {
+    "internalQueryFacetBufferSizeBytes": 104857600,
+    "internalQueryFacetMaxOutputDocSizeBytes": 104857600,
+    "internalLookupStageIntermediateDocumentMaxSizeBytes": 104857600,
+    "internalDocumentSourceGroupMaxMemoryBytes": 104857600,
+    "internalQueryMaxBlockingSortMemoryUsageBytes": 104857600,
+    "internalQueryProhibitBlockingMergeOnMongoS": 0,
+    "internalQueryMaxAddToSetBytes": 104857600,
+    "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": 104857600,
+    "internalQueryFrameworkControl": "forceClassicEngine"
+  },
+  "command": {
+    "aggregate": "speedruns",
+    "pipeline": [
+      {
+        "$match": {
+          "igdb_id": {
+            "$gt": 0
+          },
+          "primary_time_s": {
+            "$gt": 0
+          }
+        }
+      },
+      {
+        "$group": {
+          "_id": {
+            "igdb_id": "$igdb_id",
+            "category_id": "$category_id"
+          },
+          "category_name": {
+            "$first": "$category_name"
+          },
+          "n_runs": {
+            "$sum": 1
+          },
+          "best_time": {
+            "$min": "$primary_time_s"
+          },
+          "average_time": {
+            "$avg": "$primary_time_s"
+          }
+        }
+      },
+      {
+        "$sort": {
+          "n_runs": -1
+        }
+      },
+      {
+        "$limit": 10
+      },
+      {
+        "$lookup": {
+          "from": "games",
+          "localField": "_id.igdb_id",
+          "foreignField": "_id",
+          "as": "game"
+        }
+      },
+      {
+        "$unwind": "$game"
+      },
+      {
+        "$project": {
+          "_id": 0,
+          "igdb_id": "$_id.igdb_id",
+          "game_name": "$game.igdb.name",
+          "category_id": "$_id.category_id",
+          "category_name": 1,
+          "n_runs": 1,
+          "best_time": 1,
+          "average_time": 1,
+          "hltb_time_main": {
+            "$ifNull": [
+              "$game.hltb.comp_main_med",
+              null
+            ]
+          },
+          "metacritic_score": {
+            "$ifNull": [
+              "$game.metacritic.metascore",
+              null
+            ]
+          },
+          "opencritic_score": {
+            "$ifNull": [
+              "$game.opencritic.average_score",
+              null
+            ]
+          }
+        }
+      }
+    ],
+    "allowDiskUse": true,
+    "cursor": {},
+    "$db": "ninjaDB"
+  },
+  "ok": 1
+}
