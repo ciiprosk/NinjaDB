@@ -1,247 +1,330 @@
-
-
-
-
 {
-  explainVersion: '1',
-  stages: [
+  "explainVersion": "1",
+  "stages": [
     {
-      '$cursor': {
-        queryPlanner: {
-          namespace: 'ninjaDB.speedruns',
-          indexFilterSet: false,
-          parsedQuery: {
-            '$and': [
-              { igdb_id: { '$gt': 0 } },
-              { primary_time_s: { '$gt': 0 } }
+      "$cursor": {
+        "queryPlanner": {
+          "namespace": "ninjaDB.speedruns",
+          "indexFilterSet": false,
+          "parsedQuery": {
+            "$and": [
+              {
+                "igdb_id": {
+                  "$gt": 0
+                }
+              },
+              {
+                "primary_time_s": {
+                  "$gt": 0
+                }
+              }
             ]
           },
-          queryHash: 'A239053A',
-          planCacheKey: 'A239053A',
-          optimizationTimeMillis: 0,
-          maxIndexedOrSolutionsReached: false,
-          maxIndexedAndSolutionsReached: false,
-          maxScansToExplodeReached: false,
-          winningPlan: {
-            stage: 'PROJECTION_SIMPLE',
-            transformBy: {
-              category_id: 1,
-              category_name: 1,
-              igdb_id: 1,
-              primary_time_s: 1,
-              _id: 0
+          "queryHash": "A239053A",
+          "planCacheKey": "A239053A",
+          "optimizationTimeMillis": 0,
+          "maxIndexedOrSolutionsReached": false,
+          "maxIndexedAndSolutionsReached": false,
+          "maxScansToExplodeReached": false,
+          "winningPlan": {
+            "stage": "PROJECTION_SIMPLE",
+            "transformBy": {
+              "category_id": 1,
+              "category_name": 1,
+              "igdb_id": 1,
+              "primary_time_s": 1,
+              "_id": 0
             },
-            inputStage: {
-              stage: 'COLLSCAN',
-              filter: {
-                '$and': [
-                  { igdb_id: { '$gt': 0 } },
-                  { primary_time_s: { '$gt': 0 } }
+            "inputStage": {
+              "stage": "COLLSCAN",
+              "filter": {
+                "$and": [
+                  {
+                    "igdb_id": {
+                      "$gt": 0
+                    }
+                  },
+                  {
+                    "primary_time_s": {
+                      "$gt": 0
+                    }
+                  }
                 ]
               },
-              direction: 'forward'
+              "direction": "forward"
             }
           },
-          rejectedPlans: []
+          "rejectedPlans": []
         },
-        executionStats: {
-          executionSuccess: true,
-          nReturned: 3711182,
-          executionTimeMillis: 7748,
-          totalKeysExamined: 0,
-          totalDocsExamined: 3711182,
-          executionStages: {
-            stage: 'PROJECTION_SIMPLE',
-            nReturned: 3711182,
-            executionTimeMillisEstimate: 632,
-            works: 3711183,
-            advanced: 3711182,
-            needTime: 0,
-            needYield: 0,
-            saveState: 4023,
-            restoreState: 4023,
-            isEOF: 1,
-            transformBy: {
-              category_id: 1,
-              category_name: 1,
-              igdb_id: 1,
-              primary_time_s: 1,
-              _id: 0
+        "executionStats": {
+          "executionSuccess": true,
+          "nReturned": 3711182,
+          "executionTimeMillis": 10036,
+          "totalKeysExamined": 0,
+          "totalDocsExamined": 3711182,
+          "executionStages": {
+            "stage": "PROJECTION_SIMPLE",
+            "nReturned": 3711182,
+            "executionTimeMillisEstimate": 819,
+            "works": 3711183,
+            "advanced": 3711182,
+            "needTime": 0,
+            "needYield": 0,
+            "saveState": 4023,
+            "restoreState": 4023,
+            "isEOF": 1,
+            "transformBy": {
+              "category_id": 1,
+              "category_name": 1,
+              "igdb_id": 1,
+              "primary_time_s": 1,
+              "_id": 0
             },
-            inputStage: {
-              stage: 'COLLSCAN',
-              filter: {
-                '$and': [
-                  { igdb_id: { '$gt': 0 } },
-                  { primary_time_s: { '$gt': 0 } }
+            "inputStage": {
+              "stage": "COLLSCAN",
+              "filter": {
+                "$and": [
+                  {
+                    "igdb_id": {
+                      "$gt": 0
+                    }
+                  },
+                  {
+                    "primary_time_s": {
+                      "$gt": 0
+                    }
+                  }
                 ]
               },
-              nReturned: 3711182,
-              executionTimeMillisEstimate: 457,
-              works: 3711183,
-              advanced: 3711182,
-              needTime: 0,
-              needYield: 0,
-              saveState: 4023,
-              restoreState: 4023,
-              isEOF: 1,
-              direction: 'forward',
-              docsExamined: 3711182
+              "nReturned": 3711182,
+              "executionTimeMillisEstimate": 551,
+              "works": 3711183,
+              "advanced": 3711182,
+              "needTime": 0,
+              "needYield": 0,
+              "saveState": 4023,
+              "restoreState": 4023,
+              "isEOF": 1,
+              "direction": "forward",
+              "docsExamined": 3711182
             }
           }
         }
       },
-      nReturned: Long('3711182'),
-      executionTimeMillisEstimate: Long('5722')
+      "nReturned": 3711182,
+      "executionTimeMillisEstimate": 6627
     },
     {
-      '$group': {
-        _id: {
-          igdb_id: '$igdb_id',
-          category_id: '$category_id'
+      "$group": {
+        "_id": {
+          "igdb_id": "$igdb_id",
+          "category_id": "$category_id"
         },
-        category_name: { '$first': '$category_name' },
-        n_runs: { '$sum': { '$const': 1 } },
-        best_time: { '$min': '$primary_time_s' },
-        average_time: { '$avg': '$primary_time_s' }
+        "category_name": {
+          "$first": "$category_name"
+        },
+        "n_runs": {
+          "$sum": {
+            "$const": 1
+          }
+        },
+        "best_time": {
+          "$min": "$primary_time_s"
+        },
+        "average_time": {
+          "$avg": "$primary_time_s"
+        }
       },
-      maxAccumulatorMemoryUsageBytes: {
-        category_name: Long('8882621'),
-        n_runs: Long('10361088'),
-        best_time: Long('7770816'),
-        average_time: Long('11224512')
+      "maxAccumulatorMemoryUsageBytes": {
+        "category_name": 8882621,
+        "n_runs": 10361088,
+        "best_time": 7770816,
+        "average_time": 11224512
       },
-      totalOutputDataSizeBytes: Long('64357613'),
-      usedDisk: false,
-      spills: Long('0'),
-      spilledDataStorageSize: Long('0'),
-      numBytesSpilledEstimate: Long('0'),
-      spilledRecords: Long('0'),
-      nReturned: Long('107928'),
-      executionTimeMillisEstimate: Long('7731')
+      "totalOutputDataSizeBytes": 64357613,
+      "usedDisk": false,
+      "spills": 0,
+      "spilledDataStorageSize": 0,
+      "numBytesSpilledEstimate": 0,
+      "spilledRecords": 0,
+      "nReturned": 107928,
+      "executionTimeMillisEstimate": 10015
     },
     {
-      '$sort': {
-        sortKey: { n_runs: -1 },
-        limit: Long('10')
+      "$sort": {
+        "sortKey": {
+          "n_runs": -1
+        },
+        "limit": 10
       },
-      totalDataSizeSortedBytesEstimate: Long('6005'),
-      usedDisk: false,
-      spills: Long('0'),
-      spilledDataStorageSize: Long('0'),
-      nReturned: Long('10'),
-      executionTimeMillisEstimate: Long('7735')
+      "totalDataSizeSortedBytesEstimate": 6005,
+      "usedDisk": false,
+      "spills": 0,
+      "spilledDataStorageSize": 0,
+      "nReturned": 10,
+      "executionTimeMillisEstimate": 10033
     },
     {
-      '$lookup': {
-        from: 'games',
-        as: 'game',
-        localField: '_id.igdb_id',
-        foreignField: '_id',
-        unwinding: { preserveNullAndEmptyArrays: false }
+      "$lookup": {
+        "from": "games",
+        "as": "game",
+        "localField": "_id.igdb_id",
+        "foreignField": "_id",
+        "unwinding": {
+          "preserveNullAndEmptyArrays": false
+        }
       },
-      totalDocsExamined: Long('10'),
-      totalKeysExamined: Long('10'),
-      collectionScans: Long('0'),
-      indexesUsed: ['_id_'],
-      nReturned: Long('10'),
-      executionTimeMillisEstimate: Long('7747')
+      "totalDocsExamined": 10,
+      "totalKeysExamined": 10,
+      "collectionScans": 0,
+      "indexesUsed": [
+        "_id_"
+      ],
+      "nReturned": 10,
+      "executionTimeMillisEstimate": 10035
     },
     {
-      '$project': {
-        category_name: true,
-        n_runs: true,
-        best_time: true,
-        average_time: true,
-        igdb_id: '$_id.igdb_id',
-        game_name: '$game.igdb.name',
-        category_id: '$_id.category_id',
-        hltb_time_main: {
-          '$ifNull': ['$game.hltb.comp_main_med', { '$const': null }]
+      "$project": {
+        "category_name": true,
+        "n_runs": true,
+        "best_time": true,
+        "average_time": true,
+        "igdb_id": "$_id.igdb_id",
+        "game_name": "$game.igdb.name",
+        "category_id": "$_id.category_id",
+        "hltb_time_main": {
+          "$ifNull": [
+            "$game.hltb.comp_main_med",
+            {
+              "$const": null
+            }
+          ]
         },
-        metacritic_score: {
-          '$ifNull': ['$game.metacritic.metascore', { '$const': null }]
+        "metacritic_score": {
+          "$ifNull": [
+            "$game.metacritic.metascore",
+            {
+              "$const": null
+            }
+          ]
         },
-        opencritic_score: {
-          '$ifNull': ['$game.opencritic.average_score', { '$const': null }]
+        "opencritic_score": {
+          "$ifNull": [
+            "$game.opencritic.average_score",
+            {
+              "$const": null
+            }
+          ]
         },
-        _id: false
+        "_id": false
       },
-      nReturned: Long('10'),
-      executionTimeMillisEstimate: Long('7747')
+      "nReturned": 10,
+      "executionTimeMillisEstimate": 10035
     }
   ],
-  serverInfo: {
-    host: 'omar-silano-ThinkPad-T14s-Gen-1',
-    port: 27017,
-    version: '7.0.48',
-    gitVersion: '6937736f0539a5d4c8edb2970255b9369cb385a5'
+  "serverInfo": {
+    "host": "omar-silano-ThinkPad-T14s-Gen-1",
+    "port": 27017,
+    "version": "7.0.48",
+    "gitVersion": "6937736f0539a5d4c8edb2970255b9369cb385a5"
   },
-  serverParameters: {
-    internalQueryFacetBufferSizeBytes: 104857600,
-    internalQueryFacetMaxOutputDocSizeBytes: 104857600,
-    internalLookupStageIntermediateDocumentMaxSizeBytes: 104857600,
-    internalDocumentSourceGroupMaxMemoryBytes: 104857600,
-    internalQueryMaxBlockingSortMemoryUsageBytes: 104857600,
-    internalQueryProhibitBlockingMergeOnMongoS: 0,
-    internalQueryMaxAddToSetBytes: 104857600,
-    internalDocumentSourceSetWindowFieldsMaxMemoryBytes: 104857600,
-    internalQueryFrameworkControl: 'forceClassicEngine'
+  "serverParameters": {
+    "internalQueryFacetBufferSizeBytes": 104857600,
+    "internalQueryFacetMaxOutputDocSizeBytes": 104857600,
+    "internalLookupStageIntermediateDocumentMaxSizeBytes": 104857600,
+    "internalDocumentSourceGroupMaxMemoryBytes": 104857600,
+    "internalQueryMaxBlockingSortMemoryUsageBytes": 104857600,
+    "internalQueryProhibitBlockingMergeOnMongoS": 0,
+    "internalQueryMaxAddToSetBytes": 104857600,
+    "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": 104857600,
+    "internalQueryFrameworkControl": "forceClassicEngine"
   },
-  command: {
-    aggregate: 'speedruns',
-    pipeline: [
+  "command": {
+    "aggregate": "speedruns",
+    "pipeline": [
       {
-        '$match': {
-          igdb_id: { '$gt': 0 },
-          primary_time_s: { '$gt': 0 }
-        }
-      },
-      {
-        '$group': {
-          _id: {
-            igdb_id: '$igdb_id',
-            category_id: '$category_id'
+        "$match": {
+          "igdb_id": {
+            "$gt": 0
           },
-          category_name: { '$first': '$category_name' },
-          n_runs: { '$sum': 1 },
-          best_time: { '$min': '$primary_time_s' },
-          average_time: { '$avg': '$primary_time_s' }
+          "primary_time_s": {
+            "$gt": 0
+          }
         }
       },
-      { '$sort': { n_runs: -1 } },
-      { '$limit': 10 },
       {
-        '$lookup': {
-          from: 'games',
-          localField: '_id.igdb_id',
-          foreignField: '_id',
-          as: 'game'
+        "$group": {
+          "_id": {
+            "igdb_id": "$igdb_id",
+            "category_id": "$category_id"
+          },
+          "category_name": {
+            "$first": "$category_name"
+          },
+          "n_runs": {
+            "$sum": 1
+          },
+          "best_time": {
+            "$min": "$primary_time_s"
+          },
+          "average_time": {
+            "$avg": "$primary_time_s"
+          }
         }
       },
-      { '$unwind': '$game' },
       {
-        '$project': {
-          _id: 0,
-          igdb_id: '$_id.igdb_id',
-          game_name: '$game.igdb.name',
-          category_id: '$_id.category_id',
-          category_name: 1,
-          n_runs: 1,
-          best_time: 1,
-          average_time: 1,
-          hltb_time_main: { '$ifNull': ['$game.hltb.comp_main_med', null] },
-          metacritic_score: { '$ifNull': ['$game.metacritic.metascore', null] },
-          opencritic_score: { '$ifNull': ['$game.opencritic.average_score', null] }
+        "$sort": {
+          "n_runs": -1
+        }
+      },
+      {
+        "$limit": 10
+      },
+      {
+        "$lookup": {
+          "from": "games",
+          "localField": "_id.igdb_id",
+          "foreignField": "_id",
+          "as": "game"
+        }
+      },
+      {
+        "$unwind": "$game"
+      },
+      {
+        "$project": {
+          "_id": 0,
+          "igdb_id": "$_id.igdb_id",
+          "game_name": "$game.igdb.name",
+          "category_id": "$_id.category_id",
+          "category_name": 1,
+          "n_runs": 1,
+          "best_time": 1,
+          "average_time": 1,
+          "hltb_time_main": {
+            "$ifNull": [
+              "$game.hltb.comp_main_med",
+              null
+            ]
+          },
+          "metacritic_score": {
+            "$ifNull": [
+              "$game.metacritic.metascore",
+              null
+            ]
+          },
+          "opencritic_score": {
+            "$ifNull": [
+              "$game.opencritic.average_score",
+              null
+            ]
+          }
         }
       }
     ],
-    allowDiskUse: true,
-    cursor: {},
-    '$db': 'ninjaDB'
+    "allowDiskUse": true,
+    "cursor": {},
+    "$db": "ninjaDB"
   },
-  ok: 1
+  "ok": 1
 }
-
-
-
