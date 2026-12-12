@@ -220,22 +220,40 @@ Vincolo NON imposto e motivo: L'obbligatorietà delle metriche e recensioni meta
 | Indice                    | OP servite            | Stage prima → dopo             | docsExamined prima → dopo | keysExamined | nReturned | ms prima → dopo | File explain                                                |
 | ------------------------- | --------------------- | ------------------------------ | ------------------------- | ------------ | --------- | --------------- | ----------------------------------------------------------- |
 | INDICE DI ROSA            |                       |                                |                           |              |           |                 |                                                             |
-| INDICE DI ANTO            |                       |                                |                           |              |           |                 |                                                             |
-| INDICE DI ANTO 2          |                       |                                |                           |              |           |                 |                                                             |
+| `indexes/idx_leaderboard_igdb_id_category_name`        | 1         | `COLLSCAN` → `IXSCAN`, `FETCH` | 107.928 → 1               | 1            | 1         | 434 → 1         | `op1_index.md`                    |
+| `idx_games_igdb_franchises`                  | 5         | `COLLSCAN` → `IXSCAN`, `FETCH` | 386.544 → 362             | 362          | 362       | 1.335 → 9       | `op5_before_index.md`, `op5_after_index.md`, `op5_discarded_indexes.md`                     |
 | `idx_speedrun_emulations` | 7 (`emulated: false`) | `COLLSCAN` → `IXSCAN`, `FETCH` | 3.711.182 → 5             | 5            | 5         | 2.573 → 1       | `op7_preindex.json`, `op7_postindex.json`                   |
 | `idx_speedrun_emulations` | 7 (`emulated: true`)  | `COLLSCAN` → `IXSCAN`, `FETCH` | 3.711.182 → 5             | 5            | 5         | 2.334 → 0       | `op7_emulated_preindex.json`, `op7_emulated_postindex.json` |
 
 Indici composti – ordine dei campi (se ESR):
-- INDICE DI ROSA
-- INDICE DI ANTO
-- INDICE DI ANTO 2
-- `idx_speedrun_emulations` segue la regola ESR:
-	- **Equality:** `igdb_id`, `platform_id`, `category_id`, `emulated`, utilizzati per filtrare le speedrun.
-	- **Sort:** `primary_time_s`, utilizzato per ordinare i risultati in ordine crescente.
-	- **Range:** `primary_time_s`, utilizzato anche per filtrare i tempi maggiori di zero.
+- INDICE DI ROSA### INDICE DI ROSA
+* **Ordine dei campi (se ESR):** ...
+* **Indice scartato (e perché):** ...
 
-Indice scartato (e perchè):
-- Non è stato creato un ulteriore indice specifico per la pipeline dedicata alla OP3. Il confronto sperimentale ha mostrato che l'utilizzo dell'indice composto esistente comportava un tempo di esecuzione maggiore (17.196 ms contro 10.036 ms senza indice), senza ridurre il numero di documenti esaminati. Si è quindi preferito mantenere la scansione completa della collezione.
+---
+
+### `idx_leaderboards_igdb_category` (`{ igdb_id: 1, category_name: 1 }`)
+* **Ordine dei campi (ESR):** **Equality** su entrambi i campi, con prima `igdb_id` per garantire il riutilizzo dell'indice anche per query che cercano tutte le categorie di un singolo gioco senza filtrare per nome categoria.
+* **Indice scartato (e perché):**
+  * `{ category_name: 1, igdb_id: 1 }` (invertito): non riutilizzabile tramite prefisso per singolo gioco.
+  * `{ igdb_id: 1 }` e `{ category_name: 1 }` (singoli): esaminano tutti i 12 documenti del gioco prima di filtrare.
+
+---
+
+### `idx_games_franchises` (`{ "igdb.franchises": 1 }`)
+* **Ordine dei campi (se ESR):** indice singolo multikey (campo array), sufficiente a isolare i 362 titoli prima dell'ordinamento in memoria.
+* **Indice scartato (e perché):**
+  * `{ "igdb.franchises": 1, "metacritic.metascore": -1, "metacritic.userscore": -1, "steam.metascore": -1, "steam.userscore": -1, "hltb.count_total": -1 }` (composto ESR con i campi di ordinamento): guadagno trascurabile (6 ms) a fronte di maggior consumo di RAM e costo in scrittura.
+  * `{ "metacritic.metascore": -1, "igdb.franchises": 1 }` (non-ESR): 1.914 ms, peggiore del `COLLSCAN`.
+
+---
+
+### `idx_speedrun_emulations`
+* **Ordine dei campi (ESR):**
+  * **Equality:** `igdb_id`, `platform_id`, `category_id`, `emulated` (filtro speedrun).
+  * **Sort:** `primary_time_s` (ordinamento crescente).
+  * **Range:** `primary_time_s` (filtro tempi maggiori di zero).
+* **Indice scartato (e perché):** nessun indice specifico creato per la pipeline OP3; l'indice composto esistente rallentava l'esecuzione (17.196 ms vs 10.036 ms senza indice) a parità di documenti esaminati, preferendo così la scansione completa.
 
 
 ## 6. Query e aggregation
