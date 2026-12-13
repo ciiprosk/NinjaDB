@@ -1,0 +1,6 @@
+HOW LONG TO BEAT
+https://www.kaggle.com/datasets/zaireali/howlongtobeat-games-scraper-2162025 
+
+REVIEWS MATA/OPENCRITIC
+https://www.kaggle.com/datasets/davutb/metacritic-games
+
