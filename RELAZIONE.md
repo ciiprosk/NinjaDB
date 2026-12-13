@@ -217,19 +217,33 @@ Vincolo NON imposto e motivo: L'obbligatorietà delle metriche e recensioni meta
 - **Classifiche di Leaderboards:** l'inserimento di una nuova run aggiorna `leaderboards` in _write-through_ (`upsert` con `$sort` e `$slice: 10`), mentre la cancellazione ricalcola la Top 10 reale da `speedruns`.
 
 ## 5. Indici (max 100 parole per indice)
-| Indice                    | OP servite            | Stage prima → dopo             | docsExamined prima → dopo | keysExamined | nReturned | ms prima → dopo | File explain                                                |
-| ------------------------- | --------------------- | ------------------------------ | ------------------------- | ------------ | --------- | --------------- | ----------------------------------------------------------- |
-| INDICE DI ROSA            |                       |                                |                           |              |           |                 |                                                             |
-| `indexes/idx_leaderboard_igdb_id_category_name`        | 1         | `COLLSCAN` → `IXSCAN`, `FETCH` | 107.928 → 1               | 1            | 1         | 434 → 1         | `op1_index.md`                    |
-| `idx_games_igdb_franchises`                  | 5         | `COLLSCAN` → `IXSCAN`, `FETCH` | 386.544 → 362             | 362          | 362       | 1.335 → 9       | `op5_before_index.md`, `op5_after_index.md`, `op5_discarded_indexes.md`                     |
-| `idx_speedrun_emulations` | 7 (`emulated: false`) | `COLLSCAN` → `IXSCAN`, `FETCH` | 3.711.182 → 5             | 5            | 5         | 2.573 → 1       | `op7_preindex.json`, `op7_postindex.json`                   |
-| `idx_speedrun_emulations` | 7 (`emulated: true`)  | `COLLSCAN` → `IXSCAN`, `FETCH` | 3.711.182 → 5             | 5            | 5         | 2.334 → 0       | `op7_emulated_preindex.json`, `op7_emulated_postindex.json` |
+| Indice                                                | OP servite            | Stage prima → dopo                                                | docsExamined prima → dopo | keysExamined | nReturned | ms prima → dopo | File explain                                                            |
+| ----------------------------------------------------- | --------------------- | ----------------------------------------------------------------- | ------------------------- | ------------ | --------- | --------------- | ----------------------------------------------------------------------- |
+| `indexes/idx_reviews_esr`                             | 2                     | `COLLSCAN`, `SORT` → `SORT_MERGE` (`4x IXSCAN`), `FETCH`, `LIMIT` | 3.502.237 → 41            | 334          | 30        | 6183 → 13       | `op2_before_index.json`, `op2_after_index.json`                         |
+| `idx_games_hltb_backlog` in `indexes/indx_pip4_games` | 4                     | `COLLSCAN` → `FETCH, OR, IXSCAN, IXSCAN`                          | 1.560.469 → 1.181.883     | 0 → 8.062    | 1.234     | 3.052 → 2.693   | `op4_ZERO.json`, `op4_lookup_idx.json`, `op4_all_idx.json`              |
+| `idx_games_steam_reviews` in `indexes/indx_pip4_games | 4                     | `COLLSCAN` → `FETCH, OR IXSCAN, IXSCAN`                           | 386544 → 1.181.883        | 0 → 8.062    | 1.234     | 3.052 → 2.693   | `op4_ZERO.json`, `op4_lookup_idx.json`, `op4_all_idx.json`              |
+| `indexes/idx_leaderboard_igdb_id_category_name`       | 1                     | `COLLSCAN` → `IXSCAN`, `FETCH`                                    | 107.928 → 1               | 1            | 1         | 434 → 1         | `op1_index.md`                                                          |
+| `idx_games_igdb_franchises`                           | 5                     | `COLLSCAN` → `IXSCAN`, `FETCH`                                    | 386.544 → 362             | 362          | 362       | 1.335 → 9       | `op5_before_index.md`, `op5_after_index.md`, `op5_discarded_indexes.md` |
+| `idx_speedrun_emulations`                             | 7 (`emulated: false`) | `COLLSCAN` → `IXSCAN`, `FETCH`                                    | 3.711.182 → 5             | 5            | 5         | 2.573 → 1       | `op7_preindex.json`, `op7_postindex.json`                               |
+| `idx_speedrun_emulations`                             | 7 (`emulated: true`)  | `COLLSCAN` → `IXSCAN`, `FETCH`                                    | 3.711.182 → 5             | 5            | 5         | 2.334 → 0       | `op7_emulated_preindex.json`, `op7_emulated_postindex.json`             |
 
-Indici composti – ordine dei campi (se ESR):
-- INDICE DI ROSA### INDICE DI ROSA
-* **Ordine dei campi (se ESR):** ...
-* **Indice scartato (e perché):** ...
+---
+### `index_op2_ESR_genres` su `reviews`
+```
+{"game.game_type": 1, "game.genres": 1, "date": -1, "playtime_forever_hours": 1}
+```
+* **Ordine dei campi (ESR):** **Equality** sui primi due campi, (mettendo prima `game.game_type` per sfruttare il filtro a uguaglianza più selettivo sul tipo di gioco e il prefisso comune), poi **Sort** su `date: -1` (per evitare l'ordinamento in memoria), infine **Range** su `playtime_forever_hours: 1` (per filtrare l'intervallo di ore di gioco senza spezzare l'ordinamento).
+* **Indice scartato e perché**:
+	1. `index_op2_ESR_base` (`{"game.game_type": 1, "date": -1, "playtime_forever_hours": 1}`): scartato perché omette `game.genres`, costringendo a filtrare i generi a valle della scansione e lasciando più documenti da verificare rispetto a `index_op2_ESR_genres`.
+	2. `index_op2_non_ESR` (`{"game.game_type": 1, "playtime_forever_hours": 1, "date": -1}`): scartato perché mette il campo di range (`playtime_forever_hours`) prima del sort (`date`), impedendo di sfruttare l'ordinamento dell'indice e costringendo a uno stage `SORT` separato.
+	Per gli indici scartati le prestazioni o l'aderenza alla query sono risultate nettamente inferiori rispetto alle soluzioni scelte.
 
+---
+### `idx_games_hltb_backlog` e `idx_games_steam_reviews` su `games`
+
+Entrambi gli indici creati non usano un indice composto ESR perché il primo `$match` valuta un `$or` tra due campi diversi, appunto `hltb.count_backlog` e `steam.total_reviews`, senza un `$sort` iniziale. In questo caso due indici non ESR sono più adatti di un indice composto.
+* **Indice scartato e perché**:
+	1. Indice composto su `hltb.count_backlog` e `steam.total_reviews` (`op4_idx_composto.json`): scartato perché con un `$or` su due campi distinti senza `$sort` iniziale MongoDB non lo sfrutta, restando in `COLLSCAN` su `386.544` documenti (`totalKeysExamined: 0`, `3.549 ms`) a differenza dei due indici singoli in `OR` (`7.958` `docsExamined` sul `$cursor` e `3.151 ms` in `op4_all_idx.json`).
 ---
 
 ### `idx_leaderboards_igdb_category` (`{ igdb_id: 1, category_name: 1 }`)
@@ -282,10 +296,9 @@ Risultato:
 ```js
 ```
 
-Query 2 (OP2): ...
+Query 2 (OP2): Classificare i giochi in base agli score e individuare divergenze tra critica e utenti
 ```js
-const fs = require("fs");
-const res =db.reviews.find(
+db.reviews.find(
 	{
 		"game.game_type": {$eq: "Mainstream"},
 		"game.genres": {$in : ["Role-playing (RPG)", "Adventure", "Platform", "Shooter"]},
@@ -343,16 +356,44 @@ const res =db.reviews.find(
 		sort : {date: -1 }, //sorting desceding dal piu recente
 		limit: 30
 	}
-).explain("allPlansExecution")
-
-
-fs.writeFileSync("/home/rosa/Documenti/NinjaDB/op2_after_index.json", EJSON.stringify(res, null, 2));
-print("FILE SALVATO:", res.executionStats.executionTimeMillis, "ms | Docs esaminati:", res.executionStats.totalDocsExamined);
+)
 ```
 
 Risultato:
-```js
-```
+
+|  #  | `join_key`                         | Generi                                                                       | Fonte (`source` / `type`) | `voted_up` | Data (`date`)          | Estratto `text`                                                      |
+| :-: | :--------------------------------- | :--------------------------------------------------------------------------- | :------------------------ | :--------: | :--------------------- | :------------------------------------------------------------------- |
+|  1  | `crimsonland`                      | Shooter, Arcade                                                              | `steam` / `user`          |   `true`   | `2026-11-08T09:15:29Z` | "Awesome game, just crashes when using splitter gun..."              |
+|  2  | `hollowknight`                     | Platform, Adventure                                                          | `steam` / `user`          |   `true`   | `2026-11-08T07:51:26Z` | "Favorite game, but the achievements are kicking my butt..."         |
+|  3  | `hollowknight_2023`                | Platform, Adventure                                                          | `steam` / `user`          |   `true`   | `2026-11-08T07:51:26Z` | "Favorite game, but the achievements are kicking my butt..."         |
+|  4  | `megamanlegacycollection`          | Shooter, Platform                                                            | `steam` / `user`          |   `true`   | `2026-11-08T04:46:45Z` | "This is a really nice collection with tons of nostalgia..."         |
+|  5  | `megamanlegacycollection_2015`     | Shooter, Platform                                                            | `steam` / `user`          |   `true`   | `2026-11-08T04:46:45Z` | "This is a really nice collection with tons of nostalgia..."         |
+|  6  | `eventide2thesorcerersmirror`      | Puzzle, Adventure                                                            | `steam` / `user`          |   `true`   | `2026-11-08T04:14:06Z` | "its ok"                                                             |
+|  7  | `killingfloor2`                    | Shooter                                                                      | `steam` / `user`          |   `true`   | `2026-11-08T04:04:30Z` | "Faithful to the original, it has spunk--all the FPS goodness..."    |
+|  8  | `killingfloor2_2016`               | Shooter                                                                      | `steam` / `user`          |   `true`   | `2026-11-08T04:04:30Z` | "Faithful to the original, it has spunk--all the FPS goodness..."    |
+|  9  | `wolfquestanniversaryedition`      | Role-playing (RPG), Simulator                                                | `steam` / `user`          |   `true`   | `2026-11-08T02:43:52Z` | "I LOVE IT PLAY IT PLAY IT PLAY IT NOWWWW ok..."                     |
+| 10  | `wolfquestanniversaryedition_2025` | Role-playing (RPG), Simulator                                                | `steam` / `user`          |   `true`   | `2026-11-08T02:43:52Z` | "I LOVE IT PLAY IT PLAY IT PLAY IT NOWWWW ok..."                     |
+| 11  | `ravenswatch`                      | Role-playing (RPG), Hack and slash/Beat 'em up, Adventure                    | `steam` / `user`          |  `false`   | `2026-11-07T23:52:12Z` | "Well, this is going to be a salty one. I loved the game..."         |
+| 12  | `ravenswatch_2024`                 | Role-playing (RPG), Hack and slash/Beat 'em up, Adventure                    | `steam` / `user`          |  `false`   | `2026-11-07T23:52:12Z` | "Well, this is going to be a salty one. I loved the game..."         |
+| 13  | `spades`                           | Racing, Sport, Turn-based strategy (TBS), Adventure, Card & Board Game       | `steam` / `user`          |   `true`   | `2026-11-07T19:13:38Z` | "fun"                                                                |
+| 14  | `satisfactory`                     | Simulator, Strategy, Adventure                                               | `steam` / `user`          |   `true`   | `2026-11-07T16:00:29Z` | "I started playing this game just to pass the time..."               |
+| 15  | `satisfactory_2024`                | Simulator, Strategy, Adventure                                               | `steam` / `user`          |   `true`   | `2026-11-07T16:00:29Z` | "I started playing this game just to pass the time..."               |
+| 16  | `summermemories_2021`              | Role-playing (RPG), Simulator, Adventure                                     | `steam` / `user`          |   `true`   | `2026-11-07T10:00:36Z` | "Enjoyed playing this game."                                         |
+| 17  | `zerosievert`                      | Shooter, Role-playing (RPG), Adventure                                       | `steam` / `user`          |   `true`   | `2026-11-07T05:08:50Z` | "A great example of how incredible a game can become..."             |
+| 18  | `zerosievert_2024`                 | Shooter, Role-playing (RPG), Adventure                                       | `steam` / `user`          |   `true`   | `2026-11-07T05:08:50Z` | "A great example of how incredible a game can become..."             |
+| 19  | `mutantyearzeroroadtoeden`         | Role-playing (RPG), Strategy, Turn-based strategy (TBS), Tactical, Adventure | `steam` / `user`          |  `false`   | `2026-11-07T02:30:32Z` | "I want to like this game. I've tried multiple times..."             |
+| 20  | `mutantyearzeroroadtoeden_2018`    | Role-playing (RPG), Strategy, Turn-based strategy (TBS), Tactical, Adventure | `steam` / `user`          |  `false`   | `2026-11-07T02:30:32Z` | "I want to like this game. I've tried multiple times..."             |
+| 21  | `wolfquestanniversaryedition`      | Role-playing (RPG), Simulator                                                | `steam` / `user`          |   `true`   | `2026-11-07T02:24:00Z` | "This is one of the most accurate animal game I have ever seen..."   |
+| 22  | `wolfquestanniversaryedition_2025` | Role-playing (RPG), Simulator                                                | `steam` / `user`          |   `true`   | `2026-11-07T02:24:00Z` | "This is one of the most accurate animal game I have ever seen..."   |
+| 23  | `torchlight`                       | Role-playing (RPG), Hack and slash/Beat 'em up                               | `steam` / `user`          |   `true`   | `2026-11-07T01:19:45Z` | "Addictive. Still relevant. Better than brain rot doom scrolling."   |
+| 24  | `wolfquestanniversaryedition`      | Role-playing (RPG), Simulator                                                | `steam` / `user`          |   `true`   | `2026-11-06T18:27:59Z` | "This game is AMAZING. WQ 2.7 was a massive part of my childhood..." |
+| 25  | `wolfquestanniversaryedition_2025` | Role-playing (RPG), Simulator                                                | `steam` / `user`          |   `true`   | `2026-11-06T18:27:59Z` | "This game is AMAZING. WQ 2.7 was a massive part of my childhood..." |
+| 26  | `witchspringr`                     | Role-playing (RPG)                                                           | `steam` / `user`          |   `true`   | `2026-11-06T08:27:20Z` | "10/10 great story,was able to make me cry on some scenes..."        |
+| 27  | `witchspringr_2023`                | Role-playing (RPG)                                                           | `steam` / `user`          |   `true`   | `2026-11-06T08:27:20Z` | "10/10 great story,was able to make me cry on some scenes..."        |
+| 28  | `zerosievert`                      | Shooter, Role-playing (RPG), Adventure                                       | `steam` / `user`          |   `true`   | `2026-11-06T08:19:03Z` | "This game is so much fun! I’ve gotten into playing Perma-Death..."  |
+| 29  | `zerosievert_2024`                 | Shooter, Role-playing (RPG), Adventure                                       | `steam` / `user`          |   `true`   | `2026-11-06T08:19:03Z` | "This game is so much fun! I’ve gotten into playing Perma-Death..."  |
+| 30  | `dragonkinthebanished`             | Role-playing (RPG), Hack and slash/Beat 'em up, Adventure                    | `steam` / `user`          |   `true`   | `2026-11-06T07:43:48Z` | "I'm surprised to say this might be one of my favorite games..."     |
+
 
 Query 3 (OP7): Quali sono le 5 speedrun più veloci di "The Legend of Zelda: A Link to the Past", sia per hardware originale sia tramite emulatore?
 ```js
@@ -579,11 +620,115 @@ Risultato:
 | `$unwind`  | Espande l'array `game`, ottenendo un documento per ogni gioco trovato.                      | Sì, deve seguire `$lookup`, che genera l'array da espandere.                  |
 | `$project` | Seleziona i campi finali, comprese le metriche HLTB, Metacritic e OpenCritic.               | Sì, viene posto alla fine per selezionare i campi dopo tutte le elaborazioni. |
 
-Pipeline 2 (OP?): ...
+Pipeline 2 (OP4): ...
 ```js
+db.games.aggregate([
+  {
+    $match: {
+      $or: [
+        { "hltb.count_backlog": { $type: "number", $gte: 10000 } },
+        { "steam.total_reviews": { $gte: 1000 } }
+      ]
+    }
+  },
+  {
+    $lookup: {
+      from: "reviews",
+      localField: "join_key",
+      foreignField: "game.join_key",
+      as: "reviews_from_lookup"
+    }
+  },
+  {
+    $addFields: {
+      is_indie_game: {
+        $or: [
+          { $eq: ["$game_type", "Indie"] },
+          {
+            $gt: [
+              {
+                $size: {
+                  $filter: {
+                    input: "$reviews_from_lookup",
+                    as: "rev",
+                    cond: { $eq: ["$$rev.game.game_type", "Indie"] }
+                  }
+                }
+              },
+              0
+            ]
+          }
+        ]
+      },
+      critic_source: {
+        $filter: {
+          input: "$reviews_from_lookup",
+          as: "critics",
+          cond: {
+            $and: [
+              { $eq: ["$$critics.game.game_type", "Indie"] },
+              { $eq: ["$$critics.source_type", "critic"] }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    $match: {
+      is_indie_game: true
+    }
+  },
+  {
+    $addFields: {
+      counted_critic_reviews: { $size: "$critic_source" },
+      avg_score: { $avg: "$critic_source.score.normalized_100" }
+    }
+  },
+  {
+    $match: {
+      counted_critic_reviews: { $lte: 10 },
+      $or: [
+        {
+          counted_critic_reviews: 0,
+          "steam.positive_ratio": { $gte: 85 }
+        },
+        {
+          counted_critic_reviews: { $gt: 0 },
+          avg_score: { $gte: 80 }
+        }
+      ]
+    }
+  },
+  {
+    $project: {
+      _id: 1,
+      join_key: 1,
+      game_name: "$igdb.name",
+      first_release_date: "$igdb.first_release_date",
+      game_type: {
+        $ifNull: [
+          "$game_type",
+          {
+            $ifNull: [
+              { $first: "$critic_source.game.game_type" },
+              { $first: "$reviews_from_lookup.game.game_type" }
+            ]
+          }
+        ]
+      },
+      backlog_count: "$hltb.count_backlog",
+      steam_total_reviews: "$steam.total_reviews",
+      steam_positive_ratio: "$steam.positive_ratio",
+      counted_critic_reviews: 1,
+      avg_score: 1
+    }
+  }
+]);
 ```
 
 Risultato:
+I documenti sono qualche migliaio, per cui verrà fornito solo un estratto di circa 10 docuementi.
 ```
 ```
 

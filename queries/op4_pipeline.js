@@ -19,6 +19,25 @@ const pipeOp4 = [
   },
   {
     $addFields: {
+      is_indie_game: {
+        $or: [
+          { $eq: ["$game_type", "Indie"] },
+          {
+            $gt: [
+              {
+                $size: {
+                  $filter: {
+                    input: "$reviews_from_lookup",
+                    as: "rev",
+                    cond: { $eq: ["$$rev.game.game_type", "Indie"] }
+                  }
+                }
+              },
+              0
+            ]
+          }
+        ]
+      },
       critic_source: {
         $filter: {
           input: "$reviews_from_lookup",
@@ -31,6 +50,11 @@ const pipeOp4 = [
           }
         }
       }
+    }
+  },
+  {
+    $match: {
+      is_indie_game: true
     }
   },
   {
@@ -62,8 +86,13 @@ const pipeOp4 = [
       first_release_date: "$igdb.first_release_date",
       game_type: {
         $ifNull: [
-          { $first: "$critic_source.game.game_type" },
-          { $first: "$reviews_from_lookup.game.game_type" }
+          "$game_type",
+          {
+            $ifNull: [
+              { $first: "$critic_source.game.game_type" },
+              { $first: "$reviews_from_lookup.game.game_type" }
+            ]
+          }
         ]
       },
       backlog_count: "$hltb.count_backlog",
@@ -77,18 +106,5 @@ const pipeOp4 = [
 
 const res = db.games.aggregate(pipeOp4).explain("allPlansExecution");
 
-
-const outputPath = "/home/rosa/Documenti/NinjaDB/explain/op4_all_idx.json";
+const outputPath = "C:/Users/rosa/Documents/NinjaDB/explain/op4_all_idx.json";
 fs.writeFileSync(outputPath, EJSON.stringify(res, null, 2));
-
-const cursorStats = res.stages?.[0]?.$cursor?.executionStats;
-if (cursorStats) {
-  print(
-    "FILE SALVATO:",
-    cursorStats.executionTimeMillis,
-    "ms | Docs esaminati ($match iniziale):",
-    cursorStats.totalDocsExamined
-  );
-} else {
-  print("FILE SALVATO:", outputPath);
-}
