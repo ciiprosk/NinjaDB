@@ -289,4 +289,4 @@ db.games.aggregate([
 
 ## Commento
 
-Come si può notare nell'output di explain prima della creazione dell'indice, MongoDB è costretto a eseguire una scansione completa dell'intera collezione (```COLLSCAN```), esaminando tutti i 386.544 documenti di games (```totalKeysExamined```: 0) per individuare i soli 362 titoli appartenenti al franchise Final Fantasy, completando l'esecuzione in 1.335 ms, quasi un secondo e mezzo.
+Come si può notare nell'output di explain prima della creazione dell'indice, MongoDB è costretto a eseguire una scansione completa dell'intera collezione (```COLLSCAN```), esaminando tutti i 386.544 documenti di games (```totalKeysExamined```: 0) per individuare i soli 362 titoli appartenenti al franchise Final Fantasy, completando l'esecuzione in 672 ms prima di procedere all'ordinamento in memoria (```SORT```).
