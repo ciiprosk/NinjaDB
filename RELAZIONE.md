@@ -766,6 +766,11 @@ Risultato:
 |       |       |                                                   |
 
 ## 7. Riflessione critica e uso dell'AI (max 250 parole)
-Parti in cui è stata usata l'AI:
-Un suggerimento rifiutato e perché:
-La decisione di cui siamo meno convinti:
+L'AI è stata impiegata principalmente per generare e ottimizzare gli script di recupero e pulizia dei dati dalle API di IGDB, Steam e Speedrun.com.
+È stata inoltre utilizzata come supporto per la sintassi delle pipeline di aggregazione più articolate.
+
+**Una decisione rifiutata:**
+Per ottimizzare la OP4, l'AI aveva suggerito di creare un unico indice composto su `hltb.count_backlog` e `steam.total_reviews`. Abbiamo rifiutato questa proposta dopo averla testata con `explain`: trattandosi di un filtro `$or` su due campi distinti senza ordinamento iniziale, MongoDB ignorava l'indice composto ricadendo in `COLLSCAN`. Abbiamo quindi optato per due indici singoli separati, riuscendo ad attivare una scansione indicizzata in `OR`.
+
+**Una decisione di cui siamo meno convinti:**
+In fase di ETL non abbiamo popolato in modo uniforme il campo `game_type` su tutti i documenti della collezione `games`, lasciandolo valorizzato soprattutto nei documenti di `reviews`. Di conseguenza, nella pipeline OP4 siamo stati costretti a filtrare i titoli Indie solo *dopo* aver eseguito la `$lookup` su `reviews`, esaminando oltre un milione di recensioni anche per giochi poi scartati. Normalizzando subito `game_type` su `games` avremmo potuto anticipare il filtro al primo `$match`.
