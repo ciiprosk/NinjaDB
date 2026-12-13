@@ -222,8 +222,8 @@ Vincolo NON imposto e motivo: L'obbligatorietà delle metriche e recensioni meta
 | `indexes/idx_reviews_esr`                             | 2                     | `COLLSCAN`, `SORT` → `SORT_MERGE` (`4x IXSCAN`), `FETCH`, `LIMIT` | 3.502.237 → 41                                          | 334          | 30        | 6183 → 13       | `op2_before_index.json`, `op2_after_index.json`                         |
 | `idx_games_hltb_backlog` in `indexes/indx_pip4_games` | 4                     | `COLLSCAN` → `FETCH, OR, IXSCAN, IXSCAN`                          | 1.560.469 → 1.181.883 (reviews) 386.544 → 7.958 (games) | 0 → 8.062    | 1.234     | 3.052 → 2.693   | `op4_ZERO.json`, `op4_lookup_idx.json`, `op4_all_idx.json`              |
 | `idx_games_steam_reviews` in `indexes/indx_pip4_games | 4                     | `COLLSCAN` → `FETCH, OR IXSCAN, IXSCAN`                           | 1.560.469 → 1.181.883 (reviews) 386.544 → 7.958 (games) | 0 → 8.062    | 1.234     | 3.052 → 2.693   | `op4_ZERO.json`, `op4_lookup_idx.json`, `op4_all_idx.json`              |
-| `indexes/idx_leaderboard_igdb_id_category_name`       | 1                     | `COLLSCAN` → `IXSCAN`, `FETCH`                                    | 107.928 → 1                                             | 1            | 1         | 434 → 1         | `op1_index.md`                                                          |
-| `idx_games_igdb_franchises`                           | 5                     | `COLLSCAN` → `IXSCAN`, `FETCH`                                    | 386.544 → 362                                           | 362          | 362       | 1.335 → 9       | `op5_before_index.md`, `op5_after_index.md`, `op5_discarded_indexes.md` |
+| `indexes/idx_leaderboard_igdb_id_category_name` | 1 | `COLLSCAN` → `IXSCAN`, `FETCH` | 34.051 → 1 | 1 | 1 | 116 → 3 | `op1_index.md` |
+| `idx_games_igdb_franchises` | 5 | `COLLSCAN` → `IXSCAN`, `FETCH` | 386.544 → 362 | 362 | 362 | 672 → 10 | `op5_before_index.md`, `op5_after_index.md`, `op5_discarded_indexes.md` |
 | `idx_speedrun_emulations`                             | 7 (`emulated: false`) | `COLLSCAN` → `IXSCAN`, `FETCH`                                    | 3.711.182 → 5                                           | 5            | 5         | 2.573 → 1       | `op7_preindex.json`, `op7_postindex.json`                               |
 | `idx_speedrun_emulations`                             | 7 (`emulated: true`)  | `COLLSCAN` → `IXSCAN`, `FETCH`                                    | 3.711.182 → 5                                           | 5            | 5         | 2.334 → 0       | `op7_emulated_preindex.json`, `op7_emulated_postindex.json`             |
 
@@ -246,19 +246,18 @@ Entrambi gli indici creati non usano un indice composto ESR perché il primo `$m
 	1. Indice composto su `hltb.count_backlog` e `steam.total_reviews` (`op4_idx_composto.json`): scartato perché con un `$or` su due campi distinti senza `$sort` iniziale MongoDB non lo sfrutta, restando in `COLLSCAN` su `386.544` documenti (`totalKeysExamined: 0`, `3.549 ms`) a differenza dei due indici singoli in `OR` (`7.958` `docsExamined` sul `$cursor` e `2.693 ms` complessivi in `op4_all_idx.json`, affiancati dall'indice `game.join_key_1` su `reviews` per la `$lookup`).
 ---
 
-### `idx_leaderboards_igdb_category` (`{ igdb_id: 1, category_name: 1 }`)
+### `idx_leaderboard_igdb_id_category_name` (`{ igdb_id: 1, category_name: 1 }`)
 * **Ordine dei campi (ESR):** **Equality** su entrambi i campi, con prima `igdb_id` per garantire il riutilizzo dell'indice anche per query che cercano tutte le categorie di un singolo gioco senza filtrare per nome categoria.
 * **Indice scartato (e perché):**
   * `{ category_name: 1, igdb_id: 1 }` (invertito): non riutilizzabile tramite prefisso per singolo gioco.
-  * `{ igdb_id: 1 }` e `{ category_name: 1 }` (singoli): esaminano tutti i 12 documenti del gioco prima di filtrare.
-
+  * `{ igdb_id: 1 }` e `{ category_name: 1 }` (singoli): scartato il secondo dal planner; con `findOne` (`LIMIT 1`) scorre le chiavi del gioco (`keysExamined`: 2, `docsExamined`: 2) e senza limite esamina tutti i 12 documenti del gioco prima di filtrare la categoria.
 ---
 
-### `idx_games_franchises` (`{ "igdb.franchises": 1 }`)
+### `idx_games_igdb_franchises` (`{ "igdb.franchises": 1 }`)
 * **Ordine dei campi (se ESR):** indice singolo multikey (campo array), sufficiente a isolare i 362 titoli prima dell'ordinamento in memoria.
 * **Indice scartato (e perché):**
-  * `{ "igdb.franchises": 1, "metacritic.metascore": -1, "metacritic.userscore": -1, "steam.metascore": -1, "steam.userscore": -1, "hltb.count_total": -1 }` (composto ESR con i campi di ordinamento): guadagno trascurabile (6 ms) a fronte di maggior consumo di RAM e costo in scrittura.
-  * `{ "metacritic.metascore": -1, "igdb.franchises": 1 }` (non-ESR): 1.914 ms, peggiore del `COLLSCAN`.
+  * `{ "igdb.franchises": 1, "metacritic.metascore": -1, "metacritic.userscore": -1, "steam.metascore": -1, "steam.userscore": -1, "hltb.count_total": -1 }` (composto ESR con i campi di ordinamento): guadagno prestazionale praticamente nullo (9 ms contro 10 ms dell'indice singolo, nonostante l'eliminazione dello stage `SORT`) a fronte di maggior consumo di RAM e costo in scrittura.
+  * `{ "metacritic.metascore": -1, "igdb.franchises": 1 }` (non-ESR): 1.667 ms; violando la regola ESR viene ignorato dal Query Planner, ricadendo su un `COLLSCAN`.
 
 ---
 
