@@ -729,13 +729,30 @@ db.games.aggregate([
 
 Risultato:
 I documenti sono qualche migliaio, per cui verrà fornito solo un estratto di circa 10 docuementi.
-```
-```
 
-| Stage | Ruolo | L'ordine degli stage influisce sulle prestazioni? |
-| ----- | ----- | ------------------------------------------------- |
-|       |       |                                                   |
+| `_id` | `join_key` | `game_name` | `game_type` | `backlog_count` | `steam_total_reviews` | `steam_positive_ratio` | `counted_critic_reviews` | `avg_score` |
+| :-: | :--- | :--- | :--- | :-: | :-: | :-: | :-: | :-: |
+| 118581 | `variables` | Variables | Indie | 1 | 1005 | 86.97 | 0 | `null` |
+| 255877 | `marbleitupultra` | Marble It Up! Ultra | Indie | 19 | 1005 | 92.64 | 0 | `null` |
+| 100543 | `scalak` | Scalak | Indie | 124 | 1006 | 97.42 | 0 | `null` |
+| 28035 | `magicaldiaryhorsehall` | Magical Diary: Horse Hall | Indie | 1 | 1014 | 90.34 | 0 | `null` |
+| 86639 | `exiledkingdoms` | Exiled Kingdoms | Indie | 79 | 1015 | 89.66 | 0 | `null` |
+| 116880 | `chinamaoslegacy` | China: Mao's legacy | Indie | 30 | 1015 | 91.92 | 0 | `null` |
+| 336893 | `doodleempires` | Doodle Empires | Indie | *n/d* | 1015 | 93.79 | 0 | `null` |
+| 133045 | `riftwizard` | Rift Wizard | Indie | 84 | 1020 | 92.65 | 0 | `null` |
+| 117054 | `crumble` | Crumble | Indie | 677 | 1022 | 88.16 | 0 | `null` |
+| 118815 | `touhoukikeijuuwilybeastandweakestcreature` | Touhou Kikeijuu: Wily Beast and Weakest Creature | Indie | 23 | 1023 | 97.36 | 0 | `null` |
 
+
+|**Stage**|**Ruolo**|**L'ordine degli stage influisce sulle prestazioni?**|
+|---|---|---|
+|**`$match`**|Filtro iniziale su `games` prima della `$lookup` che seleziona i giochi con backlog degli utenti $\ge 10.000$ oppure recensioni totali su Steam $\ge 1.000$.|Sì, è fondamentale che sia al primo posto, perché sfrutta gli indici ed evita di eseguire la costosa `$lookup` sull'intera collezione `games` (oltre 386.000 documenti).|
+|**`$lookup`**|Esegue la join tra `games` e `reviews` tramite il campo `join_key` (su cui è presente un indice, senza il quale la query diventerebbe estremamente lenta fino ad andare in timeout o _time expired_), salvando le recensioni collegate in `reviews_from_lookup`.|Sì, deve seguire il primo `$match` per limitare le ricerche ai soli giochi filtrati, ma deve precedere i filtri successivi perché `game_type` (Indie) e i dati della critica si trovano in `reviews` e non sempre in `games`.|
+|**`$addFields`**|Calcola il booleano `is_indie_game` (valutando in `$or` se `game_type` è `"Indie"` su `games` o in `reviews_from_lookup`) e filtra in `critic_source` le sole recensioni della critica (`source_type` uguale a `"critic"`, es. Metacritic e OpenCritic).|Sì, deve seguire la `$lookup` (da cui dipende) e precedere il `$match` successivo.|
+|**`$match`**|Filtra solo i giochi che hanno `is_indie_game` uguale a `true`.|Sì, anticiparlo prima del successivo `$addFields` evita di calcolare conteggi e medie sui giochi non-Indie che verrebbero comunque scartati.|
+|**`$addFields`**|Calcola il numero di recensioni della critica (`counted_critic_reviews`) e il punteggio medio (`avg_score`) per ciascun gioco Indie.|Sì, è un vincolo logico stabilito dalla definizione dell'operazione, poiché il `$match` finale filtra proprio sui campi calcolati in questo stage.|
+|**`$match`**|Seleziona i giochi con un numero basso di recensioni critiche ($\le 10$), ma con `positive_ratio` di Steam $\ge 85$ (se non ci sono recensioni critiche) oppure `avg_score` $\ge 80$ (se il numero di recensioni critiche è $> 0$).|Sì, posizionarlo prima di `$project` evita di costruire e rinominare campi per moltissimi giochi scartati in questa fase.|
+|**`$project`**|Seleziona, rinomina e normalizza i campi finali dell'output (`game_name`, `game_type`, metriche Steam/HLTB e punteggi critica).|Parzialmente, è convenzionalmente usato come stage finale per formattare l'output ed evitare lavoro sui documenti scartati, anche se l'ottimizzatore di MongoDB anticipa comunque una proiezione interna dei campi necessari.|
 Pipeline 3 (OP?): ...
 ```js
 ```
