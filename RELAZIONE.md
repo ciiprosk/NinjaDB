@@ -12,15 +12,15 @@ Il dataset nasce dall'integrazione eterogenea tra dataset statici scaricati da K
 
 L'applicazione consente ad analisti di mercato, publisher e giocatori di confrontare la ricezione critica con il gradimento dell'utenza, individuare titoli poco recensiti con alto backlog e buona critica, e valutare qualità ed engagement di studi e saghe. Permette inoltre di consultare e aggiornare in tempo reale le Top 10 delle speedrun per gioco e categoria, correlando l'attività competitiva con le metriche complessive dei titoli.
 ## 1. Operazioni e workload
-| ID  | Operazione                                                                                                            | Tipo (R/W) | Frequenza stimata (A/M/B) | Campi di filtro/ordinamento                                                                                                         | Motivazione della stima (1-2 righe)                                                                                                                       |
-| :-: | :-------------------------------------------------------------------------------------------------------------------- | :--------: | :-----------------------: | :---------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OP1 | Recuperare le 10 speedrun più veloci completate al 100% per uno specifico gioco e una specifica categoria di speedrun |     R      |             A             | Filtro: `game_id`, `category_id`. Recupero di `top_runs`, già ordinato per `primary_time_s` crescente e limitato a 10.              | È una funzionalità centrale della pagina di un gioco, consultata frequentemente dagli utenti per visualizzare le migliori prestazioni.                    |
-| OP2 | Classificare i giochi in base agli score e individuare divergenze tra critica e utenti                                |     R      |             A             | `metacritic.metascore`, `steam.total_positive`, `steam.total_reviews`; divergenza calcolata; `reviews.opencritic`, `reviews.steam`. | Permette di individuare giochi con valutazioni discordanti, escludendo quelli con un numero insufficiente di voti per rendere il confronto significativo. |
-| OP3 | Calcolare l'attività speedrun per gioco e categoria di speedrun, confrontandola con le metriche del gioco             |     R      |            B/M            | Filtro e raggruppamento: `game_id`, `category_id`, `player_id`; conteggio run e runner distinti; collegamento con `games`.          | È un'analisi aggregata che richiede l'elaborazione dello storico delle run e l'integrazione con le metriche del catalogo.                                 |
-| OP4 | Individuare giochi con backlog elevato, buona valutazione critica e poche recensioni OpenCritic                       |     R      |             B             | `hltb.count_backlog`, `metacritic.metascore`, `opencritic.reviews_count`; ordinamento per backlog decrescente                       | È un'analisi esplorativa, utilizzata per individuare giochi potenzialmente interessanti ma relativamente poco recensiti.                                  |
-| OP5 | Confrontare qualità ed engagement per sviluppatore o saga                                                             |     R      |             B             | `developers` o `collections`; raggruppamento, conteggio giochi e score medi; ordinamento per score medio                            | È un'analisi comparativa sul catalogo, che richiede aggregazioni su più giochi e viene presumibilmente eseguita meno frequentemente.                      |
-| OP6 | Inserire una nuova speedrun e aggiornare la Top 10 della relativa categoria                                           |     W      |             M             | Identificativo univoco della run; `game_id`, `category_id`, `primary_time_s`.                                                       | L'inserimento deve evitare duplicazioni e mantenere aggiornata la leaderboard, ordinata per tempo e limitata a dieci risultati.                           |
-| OP7 | Confrontare tempi e numero di run tra hardware originale ed emulatore per gioco e piattaforma                         |     R      |             M             | `igdb_id`, `category_id`, `emulated`, `platform_id`, `video_url`; ordinamento per `primary_time_s` crescente.                       | Le community competitive distinguono spesso i record su console reale da quelli su emulatore per garantire parità di condizioni.                          |
+| ID  | Operazione                                                                                                            | Tipo (R/W) | Frequenza stimata (A/M/B) | Campi di filtro/ordinamento                                                                                                                  | Motivazione della stima (1-2 righe)                                                                                                                        |
+| :-: | :-------------------------------------------------------------------------------------------------------------------- | :--------: | :-----------------------: | :------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OP1 | Recuperare le 10 speedrun più veloci completate al 100% per uno specifico gioco e una specifica categoria di speedrun |     R      |             A             | Filtro: `game_id`, `category_id`. Recupero di `top_runs`, già ordinato per `primary_time_s` crescente e limitato a 10.                       | È una funzionalità centrale della pagina di un gioco, consultata frequentemente dagli utenti per visualizzare le migliori prestazioni.                     |
+| OP2 | Classificare i giochi in base agli score e individuare divergenze tra critica e utenti                                |     R      |             A             | `metacritic.metascore`, `steam.total_positive`, `steam.total_reviews`; divergenza calcolata; `reviews.opencritic`, `reviews.steam`.          | Permette di individuare giochi con valutazioni discordanti, escludendo quelli con un numero insufficiente di voti per rendere il confronto significativo.  |
+| OP3 | Calcolare l'attività speedrun per gioco e categoria di speedrun, confrontandola con le metriche del gioco             |     R      |            B/M            | Filtro e raggruppamento: `game_id`, `category_id`, `player_id`; conteggio run e runner distinti; collegamento con `games`.                   | È un'analisi aggregata che richiede l'elaborazione dello storico delle run e l'integrazione con le metriche del catalogo.                                  |
+| OP4 | Individuare giochi Indie popolari o con backlog elevato, poche recensioni critiche e ottime valutazioni               |     R      |             B             | `hltb.count_backlog`, `steam.total_reviews`, `game_type` ("Indie"), `source_type` ("critic"), `score.normalized_100`, `steam.positive_ratio` | È un'analisi esplorativa su più collezioni (`games` e `reviews`), eseguita saltuariamente per scoprire titoli Indie di qualità poco coperti dalla critica. |
+| OP5 | Confrontare qualità ed engagement per sviluppatore o saga                                                             |     R      |             B             | `developers` o `collections`; raggruppamento, conteggio giochi e score medi; ordinamento per score medio                                     | È un'analisi comparativa sul catalogo, che richiede aggregazioni su più giochi e viene presumibilmente eseguita meno frequentemente.                       |
+| OP6 | Inserire una nuova speedrun e aggiornare la Top 10 della relativa categoria                                           |     W      |             M             | Identificativo univoco della run; `game_id`, `category_id`, `primary_time_s`.                                                                | L'inserimento deve evitare duplicazioni e mantenere aggiornata la leaderboard, ordinata per tempo e limitata a dieci risultati.                            |
+| OP7 | Confrontare tempi e numero di run tra hardware originale ed emulatore per gioco e piattaforma                         |     R      |             M             | `igdb_id`, `category_id`, `emulated`, `platform_id`, `video_url`; ordinamento per `primary_time_s` crescente.                                | Le community competitive distinguono spesso i record su console reale da quelli su emulatore per garantire parità di condizioni.                           |
 
 
 ## 2. Modellazione (max 120 parole per relazione)
@@ -217,34 +217,47 @@ Vincolo NON imposto e motivo: L'obbligatorietà delle metriche e recensioni meta
 - **Classifiche di Leaderboards:** l'inserimento di una nuova run aggiorna `leaderboards` in _write-through_ (`upsert` con `$sort` e `$slice: 10`), mentre la cancellazione ricalcola la Top 10 reale da `speedruns`.
 
 ## 5. Indici (max 100 parole per indice)
-| Indice                    | OP servite            | Stage prima → dopo             | docsExamined prima → dopo | keysExamined | nReturned | ms prima → dopo | File explain                                                |
-| ------------------------- | --------------------- | ------------------------------ | ------------------------- | ------------ | --------- | --------------- | ----------------------------------------------------------- |
-| INDICE DI ROSA            |                       |                                |                           |              |           |                 |                                                             |
-| `indexes/idx_leaderboard_igdb_id_category_name`        | 1         | `COLLSCAN` → `IXSCAN`, `FETCH` | 107.928 → 1               | 1            | 1         | 434 → 1         | `op1_index.md`                    |
-| `idx_games_igdb_franchises`                  | 5         | `COLLSCAN` → `IXSCAN`, `FETCH` | 386.544 → 362             | 362          | 362       | 1.335 → 9       | `op5_before_index.md`, `op5_after_index.md`, `op5_discarded_indexes.md`                     |
-| `idx_speedrun_emulations` | 7 (`emulated: false`) | `COLLSCAN` → `IXSCAN`, `FETCH` | 3.711.182 → 5             | 5            | 5         | 2.573 → 1       | `op7_preindex.json`, `op7_postindex.json`                   |
-| `idx_speedrun_emulations` | 7 (`emulated: true`)  | `COLLSCAN` → `IXSCAN`, `FETCH` | 3.711.182 → 5             | 5            | 5         | 2.334 → 0       | `op7_emulated_preindex.json`, `op7_emulated_postindex.json` |
-
-Indici composti – ordine dei campi (se ESR):
-- INDICE DI ROSA### INDICE DI ROSA
-* **Ordine dei campi (se ESR):** ...
-* **Indice scartato (e perché):** ...
+| Indice                                                | OP servite            | Stage prima → dopo                                                | docsExamined prima → dopo                               | keysExamined | nReturned | ms prima → dopo | File explain                                                            |
+| ----------------------------------------------------- | --------------------- | ----------------------------------------------------------------- | ------------------------------------------------------- | ------------ | --------- | --------------- | ----------------------------------------------------------------------- |
+| `indexes/idx_reviews_esr`                             | 2                     | `COLLSCAN`, `SORT` → `SORT_MERGE` (`4x IXSCAN`), `FETCH`, `LIMIT` | 3.502.237 → 41                                          | 334          | 30        | 6183 → 13       | `op2_before_index.json`, `op2_after_index.json`                         |
+| `idx_games_hltb_backlog` in `indexes/indx_pip4_games` | 4                     | `COLLSCAN` → `FETCH, OR, IXSCAN, IXSCAN`                          | 1.560.469 → 1.181.883 (reviews) 386.544 → 7.958 (games) | 0 → 8.062    | 1.234     | 3.052 → 2.693   | `op4_ZERO.json`, `op4_lookup_idx.json`, `op4_all_idx.json`              |
+| `idx_games_steam_reviews` in `indexes/indx_pip4_games | 4                     | `COLLSCAN` → `FETCH, OR IXSCAN, IXSCAN`                           | 1.560.469 → 1.181.883 (reviews) 386.544 → 7.958 (games) | 0 → 8.062    | 1.234     | 3.052 → 2.693   | `op4_ZERO.json`, `op4_lookup_idx.json`, `op4_all_idx.json`              |
+| `indexes/idx_leaderboard_igdb_id_category_name` | 1 | `COLLSCAN` → `IXSCAN`, `FETCH` | 34.051 → 1 | 1 | 1 | 116 → 3 | `op1_index.md` |
+| `idx_games_igdb_franchises` | 5 | `COLLSCAN` → `IXSCAN`, `FETCH` | 386.544 → 362 | 362 | 362 | 672 → 10 | `op5_before_index.md`, `op5_after_index.md`, `op5_discarded_indexes.md` |
+| `idx_speedrun_emulations`                             | 7 (`emulated: false`) | `COLLSCAN` → `IXSCAN`, `FETCH`                                    | 3.711.182 → 5                                           | 5            | 5         | 2.573 → 1       | `op7_preindex.json`, `op7_postindex.json`                               |
+| `idx_speedrun_emulations`                             | 7 (`emulated: true`)  | `COLLSCAN` → `IXSCAN`, `FETCH`                                    | 3.711.182 → 5                                           | 5            | 5         | 2.334 → 0       | `op7_emulated_preindex.json`, `op7_emulated_postindex.json`             |
 
 ---
+### `index_op2_ESR_genres` su `reviews`
+```
+{"game.game_type": 1, "game.genres": 1, "date": -1, "playtime_forever_hours": 1}
+```
+* **Ordine dei campi (ESR):** **Equality** sui primi due campi, (mettendo prima `game.game_type` per sfruttare il filtro a uguaglianza più selettivo sul tipo di gioco e il prefisso comune), poi **Sort** su `date: -1` (per evitare l'ordinamento in memoria), infine **Range** su `playtime_forever_hours: 1` (per filtrare l'intervallo di ore di gioco senza spezzare l'ordinamento).
+* **Indice scartato e perché**:
+	1. `index_op2_ESR_base` (`{"game.game_type": 1, "date": -1, "playtime_forever_hours": 1}`): scartato perché omette `game.genres`, costringendo a filtrare i generi a valle della scansione e lasciando più documenti da verificare rispetto a `index_op2_ESR_genres`.
+	2. `index_op2_non_ESR` (`{"game.game_type": 1, "playtime_forever_hours": 1, "date": -1}`): scartato perché mette il campo di range (`playtime_forever_hours`) prima del sort (`date`), impedendo di sfruttare l'ordinamento dell'indice e costringendo a uno stage `SORT` separato.
+	Per gli indici scartati le prestazioni o l'aderenza alla query sono risultate nettamente inferiori rispetto alle soluzioni scelte.
 
-### `idx_leaderboards_igdb_category` (`{ igdb_id: 1, category_name: 1 }`)
+---
+### `idx_games_hltb_backlog` e `idx_games_steam_reviews` su `games`
+
+Entrambi gli indici creati non usano un indice composto ESR perché il primo `$match` valuta un `$or` tra due campi diversi, appunto `hltb.count_backlog` e `steam.total_reviews`, senza un `$sort` iniziale. In questo caso due indici non ESR sono più adatti di un indice composto.
+* **Indice scartato e perché**:
+	1. Indice composto su `hltb.count_backlog` e `steam.total_reviews` (`op4_idx_composto.json`): scartato perché con un `$or` su due campi distinti senza `$sort` iniziale MongoDB non lo sfrutta, restando in `COLLSCAN` su `386.544` documenti (`totalKeysExamined: 0`, `3.549 ms`) a differenza dei due indici singoli in `OR` (`7.958` `docsExamined` sul `$cursor` e `2.693 ms` complessivi in `op4_all_idx.json`, affiancati dall'indice `game.join_key_1` su `reviews` per la `$lookup`).
+---
+
+### `idx_leaderboard_igdb_id_category_name` (`{ igdb_id: 1, category_name: 1 }`)
 * **Ordine dei campi (ESR):** **Equality** su entrambi i campi, con prima `igdb_id` per garantire il riutilizzo dell'indice anche per query che cercano tutte le categorie di un singolo gioco senza filtrare per nome categoria.
 * **Indice scartato (e perché):**
   * `{ category_name: 1, igdb_id: 1 }` (invertito): non riutilizzabile tramite prefisso per singolo gioco.
-  * `{ igdb_id: 1 }` e `{ category_name: 1 }` (singoli): esaminano tutti i 12 documenti del gioco prima di filtrare.
-
+  * `{ igdb_id: 1 }` e `{ category_name: 1 }` (singoli): scartato il secondo dal planner; con `findOne` (`LIMIT 1`) scorre le chiavi del gioco (`keysExamined`: 2, `docsExamined`: 2) e senza limite esamina tutti i 12 documenti del gioco prima di filtrare la categoria.
 ---
 
-### `idx_games_franchises` (`{ "igdb.franchises": 1 }`)
+### `idx_games_igdb_franchises` (`{ "igdb.franchises": 1 }`)
 * **Ordine dei campi (se ESR):** indice singolo multikey (campo array), sufficiente a isolare i 362 titoli prima dell'ordinamento in memoria.
 * **Indice scartato (e perché):**
-  * `{ "igdb.franchises": 1, "metacritic.metascore": -1, "metacritic.userscore": -1, "steam.metascore": -1, "steam.userscore": -1, "hltb.count_total": -1 }` (composto ESR con i campi di ordinamento): guadagno trascurabile (6 ms) a fronte di maggior consumo di RAM e costo in scrittura.
-  * `{ "metacritic.metascore": -1, "igdb.franchises": 1 }` (non-ESR): 1.914 ms, peggiore del `COLLSCAN`.
+  * `{ "igdb.franchises": 1, "metacritic.metascore": -1, "metacritic.userscore": -1, "steam.metascore": -1, "steam.userscore": -1, "hltb.count_total": -1 }` (composto ESR con i campi di ordinamento): guadagno prestazionale praticamente nullo (9 ms contro 10 ms dell'indice singolo, nonostante l'eliminazione dello stage `SORT`) a fronte di maggior consumo di RAM e costo in scrittura.
+  * `{ "metacritic.metascore": -1, "igdb.franchises": 1 }` (non-ESR): 1.667 ms; violando la regola ESR viene ignorato dal Query Planner, ricadendo su un `COLLSCAN`.
 
 ---
 
@@ -282,10 +295,9 @@ Risultato:
 ```js
 ```
 
-Query 2 (OP2): ...
+Query 2 (OP2): Classificare i giochi in base agli score e individuare divergenze tra critica e utenti
 ```js
-const fs = require("fs");
-const res =db.reviews.find(
+db.reviews.find(
 	{
 		"game.game_type": {$eq: "Mainstream"},
 		"game.genres": {$in : ["Role-playing (RPG)", "Adventure", "Platform", "Shooter"]},
@@ -343,16 +355,44 @@ const res =db.reviews.find(
 		sort : {date: -1 }, //sorting desceding dal piu recente
 		limit: 30
 	}
-).explain("allPlansExecution")
-
-
-fs.writeFileSync("/home/rosa/Documenti/NinjaDB/op2_after_index.json", EJSON.stringify(res, null, 2));
-print("FILE SALVATO:", res.executionStats.executionTimeMillis, "ms | Docs esaminati:", res.executionStats.totalDocsExamined);
+)
 ```
 
 Risultato:
-```js
-```
+
+|  #  | `join_key`                         | Generi                                                                       | Fonte (`source` / `type`) | `voted_up` | Data (`date`)          | Estratto `text`                                                      |
+| :-: | :--------------------------------- | :--------------------------------------------------------------------------- | :------------------------ | :--------: | :--------------------- | :------------------------------------------------------------------- |
+|  1  | `crimsonland`                      | Shooter, Arcade                                                              | `steam` / `user`          |   `true`   | `2026-11-08T09:15:29Z` | "Awesome game, just crashes when using splitter gun..."              |
+|  2  | `hollowknight`                     | Platform, Adventure                                                          | `steam` / `user`          |   `true`   | `2026-11-08T07:51:26Z` | "Favorite game, but the achievements are kicking my butt..."         |
+|  3  | `hollowknight_2023`                | Platform, Adventure                                                          | `steam` / `user`          |   `true`   | `2026-11-08T07:51:26Z` | "Favorite game, but the achievements are kicking my butt..."         |
+|  4  | `megamanlegacycollection`          | Shooter, Platform                                                            | `steam` / `user`          |   `true`   | `2026-11-08T04:46:45Z` | "This is a really nice collection with tons of nostalgia..."         |
+|  5  | `megamanlegacycollection_2015`     | Shooter, Platform                                                            | `steam` / `user`          |   `true`   | `2026-11-08T04:46:45Z` | "This is a really nice collection with tons of nostalgia..."         |
+|  6  | `eventide2thesorcerersmirror`      | Puzzle, Adventure                                                            | `steam` / `user`          |   `true`   | `2026-11-08T04:14:06Z` | "its ok"                                                             |
+|  7  | `killingfloor2`                    | Shooter                                                                      | `steam` / `user`          |   `true`   | `2026-11-08T04:04:30Z` | "Faithful to the original, it has spunk--all the FPS goodness..."    |
+|  8  | `killingfloor2_2016`               | Shooter                                                                      | `steam` / `user`          |   `true`   | `2026-11-08T04:04:30Z` | "Faithful to the original, it has spunk--all the FPS goodness..."    |
+|  9  | `wolfquestanniversaryedition`      | Role-playing (RPG), Simulator                                                | `steam` / `user`          |   `true`   | `2026-11-08T02:43:52Z` | "I LOVE IT PLAY IT PLAY IT PLAY IT NOWWWW ok..."                     |
+| 10  | `wolfquestanniversaryedition_2025` | Role-playing (RPG), Simulator                                                | `steam` / `user`          |   `true`   | `2026-11-08T02:43:52Z` | "I LOVE IT PLAY IT PLAY IT PLAY IT NOWWWW ok..."                     |
+| 11  | `ravenswatch`                      | Role-playing (RPG), Hack and slash/Beat 'em up, Adventure                    | `steam` / `user`          |  `false`   | `2026-11-07T23:52:12Z` | "Well, this is going to be a salty one. I loved the game..."         |
+| 12  | `ravenswatch_2024`                 | Role-playing (RPG), Hack and slash/Beat 'em up, Adventure                    | `steam` / `user`          |  `false`   | `2026-11-07T23:52:12Z` | "Well, this is going to be a salty one. I loved the game..."         |
+| 13  | `spades`                           | Racing, Sport, Turn-based strategy (TBS), Adventure, Card & Board Game       | `steam` / `user`          |   `true`   | `2026-11-07T19:13:38Z` | "fun"                                                                |
+| 14  | `satisfactory`                     | Simulator, Strategy, Adventure                                               | `steam` / `user`          |   `true`   | `2026-11-07T16:00:29Z` | "I started playing this game just to pass the time..."               |
+| 15  | `satisfactory_2024`                | Simulator, Strategy, Adventure                                               | `steam` / `user`          |   `true`   | `2026-11-07T16:00:29Z` | "I started playing this game just to pass the time..."               |
+| 16  | `summermemories_2021`              | Role-playing (RPG), Simulator, Adventure                                     | `steam` / `user`          |   `true`   | `2026-11-07T10:00:36Z` | "Enjoyed playing this game."                                         |
+| 17  | `zerosievert`                      | Shooter, Role-playing (RPG), Adventure                                       | `steam` / `user`          |   `true`   | `2026-11-07T05:08:50Z` | "A great example of how incredible a game can become..."             |
+| 18  | `zerosievert_2024`                 | Shooter, Role-playing (RPG), Adventure                                       | `steam` / `user`          |   `true`   | `2026-11-07T05:08:50Z` | "A great example of how incredible a game can become..."             |
+| 19  | `mutantyearzeroroadtoeden`         | Role-playing (RPG), Strategy, Turn-based strategy (TBS), Tactical, Adventure | `steam` / `user`          |  `false`   | `2026-11-07T02:30:32Z` | "I want to like this game. I've tried multiple times..."             |
+| 20  | `mutantyearzeroroadtoeden_2018`    | Role-playing (RPG), Strategy, Turn-based strategy (TBS), Tactical, Adventure | `steam` / `user`          |  `false`   | `2026-11-07T02:30:32Z` | "I want to like this game. I've tried multiple times..."             |
+| 21  | `wolfquestanniversaryedition`      | Role-playing (RPG), Simulator                                                | `steam` / `user`          |   `true`   | `2026-11-07T02:24:00Z` | "This is one of the most accurate animal game I have ever seen..."   |
+| 22  | `wolfquestanniversaryedition_2025` | Role-playing (RPG), Simulator                                                | `steam` / `user`          |   `true`   | `2026-11-07T02:24:00Z` | "This is one of the most accurate animal game I have ever seen..."   |
+| 23  | `torchlight`                       | Role-playing (RPG), Hack and slash/Beat 'em up                               | `steam` / `user`          |   `true`   | `2026-11-07T01:19:45Z` | "Addictive. Still relevant. Better than brain rot doom scrolling."   |
+| 24  | `wolfquestanniversaryedition`      | Role-playing (RPG), Simulator                                                | `steam` / `user`          |   `true`   | `2026-11-06T18:27:59Z` | "This game is AMAZING. WQ 2.7 was a massive part of my childhood..." |
+| 25  | `wolfquestanniversaryedition_2025` | Role-playing (RPG), Simulator                                                | `steam` / `user`          |   `true`   | `2026-11-06T18:27:59Z` | "This game is AMAZING. WQ 2.7 was a massive part of my childhood..." |
+| 26  | `witchspringr`                     | Role-playing (RPG)                                                           | `steam` / `user`          |   `true`   | `2026-11-06T08:27:20Z` | "10/10 great story,was able to make me cry on some scenes..."        |
+| 27  | `witchspringr_2023`                | Role-playing (RPG)                                                           | `steam` / `user`          |   `true`   | `2026-11-06T08:27:20Z` | "10/10 great story,was able to make me cry on some scenes..."        |
+| 28  | `zerosievert`                      | Shooter, Role-playing (RPG), Adventure                                       | `steam` / `user`          |   `true`   | `2026-11-06T08:19:03Z` | "This game is so much fun! I’ve gotten into playing Perma-Death..."  |
+| 29  | `zerosievert_2024`                 | Shooter, Role-playing (RPG), Adventure                                       | `steam` / `user`          |   `true`   | `2026-11-06T08:19:03Z` | "This game is so much fun! I’ve gotten into playing Perma-Death..."  |
+| 30  | `dragonkinthebanished`             | Role-playing (RPG), Hack and slash/Beat 'em up, Adventure                    | `steam` / `user`          |   `true`   | `2026-11-06T07:43:48Z` | "I'm surprised to say this might be one of my favorite games..."     |
+
 
 Query 3 (OP7): Quali sono le 5 speedrun più veloci di "The Legend of Zelda: A Link to the Past", sia per hardware originale sia tramite emulatore?
 ```js
@@ -579,18 +619,139 @@ Risultato:
 | `$unwind`  | Espande l'array `game`, ottenendo un documento per ogni gioco trovato.                      | Sì, deve seguire `$lookup`, che genera l'array da espandere.                  |
 | `$project` | Seleziona i campi finali, comprese le metriche HLTB, Metacritic e OpenCritic.               | Sì, viene posto alla fine per selezionare i campi dopo tutte le elaborazioni. |
 
-Pipeline 2 (OP?): ...
+Pipeline 2 (OP4): Individuare giochi Indie popolari o con backlog elevato, poche recensioni critiche e ottime valutazioni
 ```js
+db.games.aggregate([
+  {
+    $match: {
+      $or: [
+        { "hltb.count_backlog": { $type: "number", $gte: 10000 } },
+        { "steam.total_reviews": { $gte: 1000 } }
+      ]
+    }
+  },
+  {
+    $lookup: {
+      from: "reviews",
+      localField: "join_key",
+      foreignField: "game.join_key",
+      as: "reviews_from_lookup"
+    }
+  },
+  {
+    $addFields: {
+      is_indie_game: {
+        $or: [
+          { $eq: ["$game_type", "Indie"] },
+          {
+            $gt: [
+              {
+                $size: {
+                  $filter: {
+                    input: "$reviews_from_lookup",
+                    as: "rev",
+                    cond: { $eq: ["$$rev.game.game_type", "Indie"] }
+                  }
+                }
+              },
+              0
+            ]
+          }
+        ]
+      },
+      critic_source: {
+        $filter: {
+          input: "$reviews_from_lookup",
+          as: "critics",
+          cond: {
+            $and: [
+              { $eq: ["$$critics.game.game_type", "Indie"] },
+              { $eq: ["$$critics.source_type", "critic"] }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    $match: {
+      is_indie_game: true
+    }
+  },
+  {
+    $addFields: {
+      counted_critic_reviews: { $size: "$critic_source" },
+      avg_score: { $avg: "$critic_source.score.normalized_100" }
+    }
+  },
+  {
+    $match: {
+      counted_critic_reviews: { $lte: 10 },
+      $or: [
+        {
+          counted_critic_reviews: 0,
+          "steam.positive_ratio": { $gte: 85 }
+        },
+        {
+          counted_critic_reviews: { $gt: 0 },
+          avg_score: { $gte: 80 }
+        }
+      ]
+    }
+  },
+  {
+    $project: {
+      _id: 1,
+      join_key: 1,
+      game_name: "$igdb.name",
+      first_release_date: "$igdb.first_release_date",
+      game_type: {
+        $ifNull: [
+          "$game_type",
+          {
+            $ifNull: [
+              { $first: "$critic_source.game.game_type" },
+              { $first: "$reviews_from_lookup.game.game_type" }
+            ]
+          }
+        ]
+      },
+      backlog_count: "$hltb.count_backlog",
+      steam_total_reviews: "$steam.total_reviews",
+      steam_positive_ratio: "$steam.positive_ratio",
+      counted_critic_reviews: 1,
+      avg_score: 1
+    }
+  }
+]);
 ```
 
 Risultato:
-```
-```
+I documenti restituiti complessivamente dalla pipeline sono 1.234; di seguito viene riportato un estratto dei primi 10 documenti.
 
-| Stage | Ruolo | L'ordine degli stage influisce sulle prestazioni? |
-| ----- | ----- | ------------------------------------------------- |
-|       |       |                                                   |
+| `_id` | `join_key` | `game_name` | `game_type` | `backlog_count` | `steam_total_reviews` | `steam_positive_ratio` | `counted_critic_reviews` | `avg_score` |
+| :-: | :--- | :--- | :--- | :-: | :-: | :-: | :-: | :-: |
+| 118581 | `variables` | Variables | Indie | 1 | 1005 | 86.97 | 0 | `null` |
+| 255877 | `marbleitupultra` | Marble It Up! Ultra | Indie | 19 | 1005 | 92.64 | 0 | `null` |
+| 100543 | `scalak` | Scalak | Indie | 124 | 1006 | 97.42 | 0 | `null` |
+| 28035 | `magicaldiaryhorsehall` | Magical Diary: Horse Hall | Indie | 1 | 1014 | 90.34 | 0 | `null` |
+| 86639 | `exiledkingdoms` | Exiled Kingdoms | Indie | 79 | 1015 | 89.66 | 0 | `null` |
+| 116880 | `chinamaoslegacy` | China: Mao's legacy | Indie | 30 | 1015 | 91.92 | 0 | `null` |
+| 336893 | `doodleempires` | Doodle Empires | Indie | *n/d* | 1015 | 93.79 | 0 | `null` |
+| 133045 | `riftwizard` | Rift Wizard | Indie | 84 | 1020 | 92.65 | 0 | `null` |
+| 117054 | `crumble` | Crumble | Indie | 677 | 1022 | 88.16 | 0 | `null` |
+| 118815 | `touhoukikeijuuwilybeastandweakestcreature` | Touhou Kikeijuu: Wily Beast and Weakest Creature | Indie | 23 | 1023 | 97.36 | 0 | `null` |
 
+
+|**Stage**|**Ruolo**|**L'ordine degli stage influisce sulle prestazioni?**|
+|---|---|---|
+|**`$match`**|Filtro iniziale su `games` prima della `$lookup` che seleziona i giochi con backlog degli utenti $\ge 10.000$ oppure recensioni totali su Steam $\ge 1.000$.|Sì, è fondamentale che sia al primo posto, perché sfrutta gli indici ed evita di eseguire la costosa `$lookup` sull'intera collezione `games` (oltre 386.000 documenti).|
+|**`$lookup`**|Esegue la join tra `games` e `reviews` tramite il campo `join_key` (su cui è presente un indice, senza il quale la query diventerebbe estremamente lenta fino ad andare in timeout o _time expired_), salvando le recensioni collegate in `reviews_from_lookup`.|Sì, deve seguire il primo `$match` per limitare le ricerche ai soli giochi filtrati, ma deve precedere i filtri successivi perché `game_type` (Indie) e i dati della critica si trovano in `reviews` e non sempre in `games`.|
+|**`$addFields`**|Calcola il booleano `is_indie_game` (valutando in `$or` se `game_type` è `"Indie"` su `games` o in `reviews_from_lookup`) e filtra in `critic_source` le sole recensioni della critica (`source_type` uguale a `"critic"`, es. Metacritic e OpenCritic).|Sì, deve seguire la `$lookup` (da cui dipende) e precedere il `$match` successivo.|
+|**`$match`**|Filtra solo i giochi che hanno `is_indie_game` uguale a `true`.|Sì, anticiparlo prima del successivo `$addFields` evita di calcolare conteggi e medie sui giochi non-Indie che verrebbero comunque scartati.|
+|**`$addFields`**|Calcola il numero di recensioni della critica (`counted_critic_reviews`) e il punteggio medio (`avg_score`) per ciascun gioco Indie.|Sì, è un vincolo logico stabilito dalla definizione dell'operazione, poiché il `$match` finale filtra proprio sui campi calcolati in questo stage.|
+|**`$match`**|Seleziona i giochi con un numero basso di recensioni critiche ($\le 10$), ma con `positive_ratio` di Steam $\ge 85$ (se non ci sono recensioni critiche) oppure `avg_score` $\ge 80$ (se il numero di recensioni critiche è $> 0$).|Sì, posizionarlo prima di `$project` evita di costruire e rinominare campi per moltissimi giochi scartati in questa fase.|
+|**`$project`**|Seleziona, rinomina e normalizza i campi finali dell'output (`game_name`, `game_type`, metriche Steam/HLTB e punteggi critica).|Parzialmente, è convenzionalmente usato come stage finale per formattare l'output ed evitare lavoro sui documenti scartati, anche se l'ottimizzatore di MongoDB anticipa comunque una proiezione interna dei campi necessari.|
 Pipeline 3 (OP?): ...
 ```js
 ```
@@ -604,6 +765,11 @@ Risultato:
 |       |       |                                                   |
 
 ## 7. Riflessione critica e uso dell'AI (max 250 parole)
-Parti in cui è stata usata l'AI:
-Un suggerimento rifiutato e perché:
-La decisione di cui siamo meno convinti:
+L'AI è stata impiegata principalmente per generare e ottimizzare gli script di recupero e pulizia dei dati dalle API di IGDB, Steam e Speedrun.com.
+È stata inoltre utilizzata come supporto per la sintassi delle pipeline di aggregazione più articolate.
+
+**Una decisione rifiutata:**
+Per ottimizzare la OP4, l'AI aveva suggerito di creare un unico indice composto su `hltb.count_backlog` e `steam.total_reviews`. Abbiamo rifiutato questa proposta dopo averla testata con `explain`: trattandosi di un filtro `$or` su due campi distinti senza ordinamento iniziale, MongoDB ignorava l'indice composto ricadendo in `COLLSCAN`. Abbiamo quindi optato per due indici singoli separati, riuscendo ad attivare una scansione indicizzata in `OR`.
+
+**Una decisione di cui siamo meno convinti:**
+In fase di ETL non abbiamo popolato in modo uniforme il campo `game_type` su tutti i documenti della collezione `games`, lasciandolo valorizzato soprattutto nei documenti di `reviews`. Di conseguenza, nella pipeline OP4 siamo stati costretti a filtrare i titoli Indie solo *dopo* aver eseguito la `$lookup` su `reviews`, esaminando oltre un milione di recensioni anche per giochi poi scartati. Normalizzando subito `game_type` su `games` avremmo potuto anticipare il filtro al primo `$match`.

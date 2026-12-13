@@ -1,11 +1,10 @@
 {
-  "explainVersion": "1",
+  "explainVersion": "2",
   "stages": [
     {
       "$cursor": {
         "queryPlanner": {
           "namespace": "ninjaDB.games",
-          "indexFilterSet": false,
           "parsedQuery": {
             "$or": [
               {
@@ -31,54 +30,108 @@
               }
             ]
           },
-          "queryHash": "9C117298",
-          "planCacheKey": "2529C5A1",
+          "indexFilterSet": false,
+          "queryHash": "A80CBCDC",
+          "planCacheShapeHash": "A80CBCDC",
+          "planCacheKey": "A68F8DA9",
           "optimizationTimeMillis": 0,
+          "optimizationTimeMicros": 943,
+          "cursorType": "regular",
           "maxIndexedOrSolutionsReached": false,
           "maxIndexedAndSolutionsReached": false,
           "maxScansToExplodeReached": false,
+          "prunedSimilarIndexes": false,
           "winningPlan": {
-            "stage": "SUBPLAN",
-            "inputStage": {
-              "stage": "PROJECTION_DEFAULT",
-              "transformBy": {
-                "_id": 1,
-                "hltb.count_backlog": 1,
-                "igdb.first_release_date": 1,
-                "igdb.name": 1,
-                "join_key": 1,
-                "steam.positive_ratio": 1,
-                "steam.total_reviews": 1
-              },
-              "inputStage": {
-                "stage": "COLLSCAN",
-                "filter": {
-                  "$or": [
-                    {
-                      "$and": [
+            "isCached": false,
+            "queryPlan": {
+              "stage": "EQ_LOOKUP",
+              "planNodeId": 5,
+              "foreignCollection": "ninjaDB.reviews",
+              "localField": "join_key",
+              "foreignField": "game.join_key",
+              "asField": "reviews_from_lookup",
+              "strategy": "IndexedLoopJoin",
+              "inputStages": [
+                {
+                  "stage": "PROJECTION_DEFAULT",
+                  "planNodeId": 2,
+                  "transformBy": {
+                    "_id": true,
+                    "game_type": true,
+                    "hltb": {
+                      "count_backlog": true
+                    },
+                    "igdb": {
+                      "first_release_date": true,
+                      "name": true
+                    },
+                    "join_key": true,
+                    "steam": {
+                      "positive_ratio": true,
+                      "total_reviews": true
+                    }
+                  },
+                  "inputStage": {
+                    "stage": "COLLSCAN",
+                    "planNodeId": 1,
+                    "filter": {
+                      "$or": [
                         {
-                          "hltb.count_backlog": {
-                            "$gte": 10000
-                          }
+                          "$and": [
+                            {
+                              "hltb.count_backlog": {
+                                "$gte": 10000
+                              }
+                            },
+                            {
+                              "hltb.count_backlog": {
+                                "$type": [
+                                  "number"
+                                ]
+                              }
+                            }
+                          ]
                         },
                         {
-                          "hltb.count_backlog": {
-                            "$type": [
-                              "number"
-                            ]
+                          "steam.total_reviews": {
+                            "$gte": 1000
                           }
                         }
                       ]
                     },
-                    {
-                      "steam.total_reviews": {
-                        "$gte": 1000
-                      }
-                    }
-                  ]
+                    "nss": "ninjaDB.games",
+                    "direction": "forward"
+                  }
                 },
-                "direction": "forward"
-              }
+                {
+                  "stage": "FETCH",
+                  "planNodeId": 4,
+                  "nss": "ninjaDB.reviews",
+                  "inputStage": {
+                    "stage": "IXSCAN",
+                    "planNodeId": 3,
+                    "nss": "ninjaDB.reviews",
+                    "keyPattern": {
+                      "game.join_key": 1
+                    },
+                    "indexName": "game.join_key_1",
+                    "isMultiKey": false,
+                    "multiKeyPaths": {
+                      "game.join_key": []
+                    },
+                    "isUnique": false,
+                    "isSparse": false,
+                    "isPartial": false,
+                    "indexVersion": 2,
+                    "direction": "forward",
+                    "indexBounds": {}
+                  }
+                }
+              ]
+            },
+            "slotBasedPlan": {
+              "slots": "$$RESULT=s26 env: { s13 = {\"game.join_key\" : 1} }",
+              "stages": "[5] project [s26 = makeObj(MakeObjSpec([reviews_from_lookup = Set(0)], Open, NewObj, 0), s6, s25)] \n[5] nlj inner [s6] [s17] \n    left \n        [5] project [s17 = arrayToSet(\n            if (isArray(s3) ?: false) \n            then \n                if isArrayEmpty(s3) \n                then [null] \n                else s3 \n            \n            else newArray((s3 ?: null)) \n       )] \n        [2] project [s6 = makeBsonObj(MakeObjSpec([_id, game_type, hltb = MakeObj([count_backlog], Closed, RetNothing), igdb = MakeObj([first_release_date, name], Closed, RetNothing), join_key, steam = MakeObj([positive_ratio, total_reviews], Closed, RetNothing)], Closed, RetNothing, 0), s1)] \n        [1] filter {((traverseF(s4, lambda(l7.0) { traverseF(getField(move(l7.0), \"count_backlog\"), lambda(l8.0) { ((move(l8.0) >= 10000) ?: false) }, false) }, false) && traverseF(s4, lambda(l9.0) { traverseF(getField(move(l9.0), \"count_backlog\"), lambda(l10.0) { (typeMatch(move(l10.0), 851970) ?: false) }, false) }, false)) || traverseF(s5, lambda(l11.0) { traverseF(getField(move(l11.0), \"total_reviews\"), lambda(l12.0) { ((move(l12.0) >= 1000) ?: false) }, false) }, false))} \n        [1] scan generic [s1 = record, s2 = recordId] [s3 = join_key, s4 = hltb, s5 = steam] @\"4588caee-2fe8-4113-b97e-45a51e88dde9\" \n    right \n        [5] limit 1ll \n        [5] union [s25] \n            branch0 [s23] \n                [5] project [s23 = getElement(s22, 0)] \n                [5] group [] [s22 = addToArrayCapped(s14, 104857600)] spillSlots[s21] mergingExprs[aggConcatArraysCapped(s21, 104857600)] \n                [5] filter {traverseF(\n                    let [\n                        l24.0 = (s16 ?: null) \n                    ] \n                    in \n                        if typeMatch(l24.0, 24) \n                        then move(l24.0) \n                        else Nothing \n               , lambda(l25.0) { \n                    if (isObject(l25.0) ?: true) \n                    then traverseF((getField(move(l25.0), \"join_key\") ?: null), lambda(l26.0) { isMember(move(l26.0), s17) }, true) \n                    else false \n                }, false)} \n                [5] nlj inner [] [s7, s8] \n                    left \n                        [5] project [s7 = ks(1ll, 0, s19, 1ll), s8 = ks(1ll, 0, s19, 2ll)] \n                        [5] unwind s19 = outField, s20 = outIndex, s18 = inField _preserveNullAndEmptyArrays \n                        [5] project [s18 = \n                            if traverseF(s17, lambda(l16.0) { isArray(move(l16.0)) }, false) \n                            then arrayToSet(concatArrays(s17, traverseP(s17, lambda(l17.0) { \n                                if isArray(l17.0) \n                                then (getElement(move(l17.0), 0) ?: undefined) \n                                else move(l17.0) \n                            }, 1))) \n                            else s17 \n                       ] \n                        [5] limit 1ll \n                        [5] coscan \n                    right \n                        [4] fetch s9 = seek, s14 = result, s15 = recordId, s12 = inSnapshotId, s10 = inIndexIdent, s11 = inIndexKey, s13 = inIndexKeyPattern [s16 = game] @\"d789c11e-dd60-4faa-b7cd-bfb65e5f624d\" \n                        [3] ixseek seekKeyLow = s7 seekKeyHigh = s8 [s11 = indexKey, s9 = recordId, s12 = snapshotId, s10 = indexIdent] [] @\"d789c11e-dd60-4faa-b7cd-bfb65e5f624d\" @\"game.join_key_1\" forward \n            branch1 [s24] \n                [5] project [s24 = []] \n                [5] limit 1ll \n                [5] coscan \n"
             }
           },
           "rejectedPlans": []
@@ -86,78 +139,366 @@
         "executionStats": {
           "executionSuccess": true,
           "nReturned": 7958,
-          "executionTimeMillis": 495070,
-          "totalKeysExamined": 0,
-          "totalDocsExamined": 386544,
+          "executionTimeMillis": 3090,
+          "executionTimeMicros": 3090933,
+          "totalKeysExamined": 1173925,
+          "totalDocsExamined": 1560469,
           "executionStages": {
-            "stage": "SUBPLAN",
+            "stage": "project",
+            "planNodeId": 5,
             "nReturned": 7958,
-            "executionTimeMillisEstimate": 23,
-            "works": 386545,
-            "advanced": 7958,
-            "needTime": 378586,
-            "needYield": 0,
-            "saveState": 387,
-            "restoreState": 387,
+            "executionTimeMillisEstimate": 1055,
+            "opens": 1,
+            "closes": 1,
+            "saveState": 413,
+            "restoreState": 412,
             "isEOF": 1,
+            "projections": {
+              "26": "makeObj(MakeObjSpec([reviews_from_lookup = Set(0)], Open, NewObj, 0), s6, s25) "
+            },
             "inputStage": {
-              "stage": "PROJECTION_DEFAULT",
+              "stage": "nlj",
+              "planNodeId": 5,
               "nReturned": 7958,
-              "executionTimeMillisEstimate": 23,
-              "works": 386545,
-              "advanced": 7958,
-              "needTime": 378586,
-              "needYield": 0,
-              "saveState": 387,
-              "restoreState": 387,
+              "executionTimeMillisEstimate": 909,
+              "opens": 1,
+              "closes": 1,
+              "saveState": 413,
+              "restoreState": 412,
               "isEOF": 1,
-              "transformBy": {
-                "_id": 1,
-                "hltb.count_backlog": 1,
-                "igdb.first_release_date": 1,
-                "igdb.name": 1,
-                "join_key": 1,
-                "steam.positive_ratio": 1,
-                "steam.total_reviews": 1
+              "totalDocsExamined": 1560469,
+              "totalKeysExamined": 1173925,
+              "collectionScans": 1,
+              "collectionSeeks": 1173925,
+              "indexScans": 0,
+              "indexSeeks": 7958,
+              "indexesUsed": [
+                "game.join_key_1"
+              ],
+              "innerOpens": 7958,
+              "innerCloses": 1,
+              "outerProjects": [
+                6
+              ],
+              "outerCorrelated": [
+                17
+              ],
+              "outerStage": {
+                "stage": "project",
+                "planNodeId": 5,
+                "nReturned": 7958,
+                "executionTimeMillisEstimate": 159,
+                "opens": 1,
+                "closes": 1,
+                "saveState": 413,
+                "restoreState": 412,
+                "isEOF": 1,
+                "projections": {
+                  "17": "arrayToSet(\n    if (isArray(s3) ?: false) \n    then \n        if isArrayEmpty(s3) \n        then [null] \n        else s3 \n    \n    else newArray((s3 ?: null)) \n) "
+                },
+                "inputStage": {
+                  "stage": "project",
+                  "planNodeId": 2,
+                  "nReturned": 7958,
+                  "executionTimeMillisEstimate": 159,
+                  "opens": 1,
+                  "closes": 1,
+                  "saveState": 413,
+                  "restoreState": 412,
+                  "isEOF": 1,
+                  "projections": {
+                    "6": "makeBsonObj(MakeObjSpec([_id, game_type, hltb = MakeObj([count_backlog], Closed, RetNothing), igdb = MakeObj([first_release_date, name], Closed, RetNothing), join_key, steam = MakeObj([positive_ratio, total_reviews], Closed, RetNothing)], Closed, RetNothing, 0), s1) "
+                  },
+                  "inputStage": {
+                    "stage": "filter",
+                    "planNodeId": 1,
+                    "nReturned": 7958,
+                    "executionTimeMillisEstimate": 157,
+                    "opens": 1,
+                    "closes": 1,
+                    "saveState": 413,
+                    "restoreState": 412,
+                    "isEOF": 1,
+                    "numTested": 386544,
+                    "filter": "((traverseF(s4, lambda(l7.0) { traverseF(getField(move(l7.0), \"count_backlog\"), lambda(l8.0) { ((move(l8.0) >= 10000) ?: false) }, false) }, false) && traverseF(s4, lambda(l9.0) { traverseF(getField(move(l9.0), \"count_backlog\"), lambda(l10.0) { (typeMatch(move(l10.0), 851970) ?: false) }, false) }, false)) || traverseF(s5, lambda(l11.0) { traverseF(getField(move(l11.0), \"total_reviews\"), lambda(l12.0) { ((move(l12.0) >= 1000) ?: false) }, false) }, false)) ",
+                    "inputStage": {
+                      "stage": "scan",
+                      "planNodeId": 1,
+                      "nReturned": 386544,
+                      "executionTimeMillisEstimate": 115,
+                      "opens": 1,
+                      "closes": 1,
+                      "saveState": 413,
+                      "restoreState": 412,
+                      "isEOF": 1,
+                      "numReads": 386544,
+                      "recordSlot": 1,
+                      "recordIdSlot": 2,
+                      "scanFieldNames": [
+                        "join_key",
+                        "hltb",
+                        "steam"
+                      ],
+                      "scanFieldSlots": [
+                        3,
+                        4,
+                        5
+                      ]
+                    }
+                  }
+                }
               },
-              "inputStage": {
-                "stage": "COLLSCAN",
-                "filter": {
-                  "$or": [
+              "innerStage": {
+                "stage": "limit",
+                "planNodeId": 5,
+                "nReturned": 7958,
+                "executionTimeMillisEstimate": 750,
+                "opens": 7958,
+                "closes": 1,
+                "saveState": 413,
+                "restoreState": 412,
+                "isEOF": 1,
+                "limit": 1,
+                "inputStage": {
+                  "stage": "union",
+                  "planNodeId": 5,
+                  "nReturned": 7958,
+                  "executionTimeMillisEstimate": 750,
+                  "opens": 7958,
+                  "closes": 1,
+                  "saveState": 413,
+                  "restoreState": 412,
+                  "isEOF": 0,
+                  "inputSlots": [
+                    23,
+                    24
+                  ],
+                  "outputSlots": [
+                    25
+                  ],
+                  "inputStages": [
                     {
-                      "$and": [
-                        {
-                          "hltb.count_backlog": {
-                            "$gte": 10000
+                      "stage": "project",
+                      "planNodeId": 5,
+                      "nReturned": 6235,
+                      "executionTimeMillisEstimate": 750,
+                      "opens": 7958,
+                      "closes": 7958,
+                      "saveState": 413,
+                      "restoreState": 412,
+                      "isEOF": 1,
+                      "projections": {
+                        "23": "getElement(s22, 0) "
+                      },
+                      "inputStage": {
+                        "stage": "group",
+                        "planNodeId": 5,
+                        "nReturned": 6235,
+                        "executionTimeMillisEstimate": 749,
+                        "opens": 7958,
+                        "closes": 7958,
+                        "saveState": 413,
+                        "restoreState": 412,
+                        "isEOF": 1,
+                        "groupBySlots": [],
+                        "expressions": {
+                          "22": "addToArrayCapped(s14, 104857600) ",
+                          "initExprs": {
+                            "22": null,
+                            "mergingExprs": {
+                              "21": "aggConcatArraysCapped(s21, 104857600) "
+                            }
                           }
                         },
-                        {
-                          "hltb.count_backlog": {
-                            "$type": [
-                              "number"
-                            ]
+                        "usedDisk": false,
+                        "spills": 0,
+                        "spilledBytes": 0,
+                        "spilledRecords": 0,
+                        "spilledDataStorageSize": 0,
+                        "peakTrackedMemBytes": 0,
+                        "inputStage": {
+                          "stage": "filter",
+                          "planNodeId": 5,
+                          "nReturned": 1173925,
+                          "executionTimeMillisEstimate": 598,
+                          "opens": 7958,
+                          "closes": 15916,
+                          "saveState": 413,
+                          "restoreState": 412,
+                          "isEOF": 1,
+                          "numTested": 1173925,
+                          "filter": "traverseF(\n    let [\n        l24.0 = (s16 ?: null) \n    ] \n    in \n        if typeMatch(l24.0, 24) \n        then move(l24.0) \n        else Nothing \n, lambda(l25.0) { \n    if (isObject(l25.0) ?: true) \n    then traverseF((getField(move(l25.0), \"join_key\") ?: null), lambda(l26.0) { isMember(move(l26.0), s17) }, true) \n    else false \n}, false) ",
+                          "inputStage": {
+                            "stage": "nlj",
+                            "planNodeId": 5,
+                            "nReturned": 1173925,
+                            "executionTimeMillisEstimate": 485,
+                            "opens": 7958,
+                            "closes": 7958,
+                            "saveState": 413,
+                            "restoreState": 412,
+                            "isEOF": 1,
+                            "totalDocsExamined": 1173925,
+                            "totalKeysExamined": 1173925,
+                            "collectionScans": 0,
+                            "collectionSeeks": 1173925,
+                            "indexScans": 0,
+                            "indexSeeks": 7958,
+                            "indexesUsed": [
+                              "game.join_key_1"
+                            ],
+                            "innerOpens": 7958,
+                            "innerCloses": 7958,
+                            "outerProjects": [],
+                            "outerCorrelated": [
+                              7,
+                              8
+                            ],
+                            "outerStage": {
+                              "stage": "project",
+                              "planNodeId": 5,
+                              "nReturned": 7958,
+                              "executionTimeMillisEstimate": 10,
+                              "opens": 7958,
+                              "closes": 7958,
+                              "saveState": 413,
+                              "restoreState": 412,
+                              "isEOF": 1,
+                              "projections": {
+                                "7": "ks(1ll, 0, s19, 1ll) ",
+                                "8": "ks(1ll, 0, s19, 2ll) "
+                              },
+                              "inputStage": {
+                                "stage": "unwind",
+                                "planNodeId": 5,
+                                "nReturned": 7958,
+                                "executionTimeMillisEstimate": 0,
+                                "opens": 7958,
+                                "closes": 7958,
+                                "saveState": 413,
+                                "restoreState": 412,
+                                "isEOF": 1,
+                                "inputSlot": 18,
+                                "outSlot": 19,
+                                "outIndexSlot": 20,
+                                "preserveNullAndEmptyArrays": 1,
+                                "inputStage": {
+                                  "stage": "project",
+                                  "planNodeId": 5,
+                                  "nReturned": 7958,
+                                  "executionTimeMillisEstimate": 0,
+                                  "opens": 7958,
+                                  "closes": 7958,
+                                  "saveState": 413,
+                                  "restoreState": 412,
+                                  "isEOF": 1,
+                                  "projections": {
+                                    "18": "\n    if traverseF(s17, lambda(l16.0) { isArray(move(l16.0)) }, false) \n    then arrayToSet(concatArrays(s17, traverseP(s17, lambda(l17.0) { \n        if isArray(l17.0) \n        then (getElement(move(l17.0), 0) ?: undefined) \n        else move(l17.0) \n    }, 1))) \n    else s17 \n"
+                                  },
+                                  "inputStage": {
+                                    "stage": "limit",
+                                    "planNodeId": 5,
+                                    "nReturned": 7958,
+                                    "executionTimeMillisEstimate": 0,
+                                    "opens": 7958,
+                                    "closes": 7958,
+                                    "saveState": 413,
+                                    "restoreState": 412,
+                                    "isEOF": 1,
+                                    "limit": 1,
+                                    "inputStage": {
+                                      "stage": "coscan",
+                                      "planNodeId": 5,
+                                      "nReturned": 7958,
+                                      "executionTimeMillisEstimate": 0,
+                                      "opens": 7958,
+                                      "closes": 7958,
+                                      "saveState": 413,
+                                      "restoreState": 412,
+                                      "isEOF": 0
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "innerStage": {
+                              "stage": "fetch",
+                              "planNodeId": 4,
+                              "nReturned": 1173925,
+                              "executionTimeMillisEstimate": 452,
+                              "opens": 7958,
+                              "closes": 7958,
+                              "saveState": 413,
+                              "restoreState": 412,
+                              "isEOF": 1,
+                              "numReads": 1173925,
+                              "inputStage": {
+                                "stage": "ixseek",
+                                "planNodeId": 3,
+                                "nReturned": 1173925,
+                                "executionTimeMillisEstimate": 147,
+                                "opens": 7958,
+                                "closes": 7958,
+                                "saveState": 413,
+                                "restoreState": 412,
+                                "isEOF": 1,
+                                "indexName": "game.join_key_1",
+                                "keysExamined": 1173925,
+                                "seeks": 7958,
+                                "numReads": 1181883,
+                                "indexKeySlot": 11,
+                                "recordIdSlot": 9,
+                                "snapshotIdSlot": 12,
+                                "indexIdentSlot": 10,
+                                "outputSlots": [],
+                                "indexKeysToInclude": "00000000000000000000000000000000",
+                                "seekKeyLow": "s7 ",
+                                "seekKeyHigh": "s8 "
+                              }
+                            }
                           }
                         }
-                      ]
+                      }
                     },
                     {
-                      "steam.total_reviews": {
-                        "$gte": 1000
+                      "stage": "project",
+                      "planNodeId": 5,
+                      "nReturned": 1723,
+                      "executionTimeMillisEstimate": 0,
+                      "opens": 1723,
+                      "closes": 1723,
+                      "saveState": 413,
+                      "restoreState": 412,
+                      "isEOF": 0,
+                      "projections": {
+                        "24": "[] "
+                      },
+                      "inputStage": {
+                        "stage": "limit",
+                        "planNodeId": 5,
+                        "nReturned": 1723,
+                        "executionTimeMillisEstimate": 0,
+                        "opens": 1723,
+                        "closes": 1723,
+                        "saveState": 413,
+                        "restoreState": 412,
+                        "isEOF": 1,
+                        "limit": 1,
+                        "inputStage": {
+                          "stage": "coscan",
+                          "planNodeId": 5,
+                          "nReturned": 1723,
+                          "executionTimeMillisEstimate": 0,
+                          "opens": 1723,
+                          "closes": 1723,
+                          "saveState": 413,
+                          "restoreState": 412,
+                          "isEOF": 0
+                        }
                       }
                     }
                   ]
-                },
-                "nReturned": 7958,
-                "executionTimeMillisEstimate": 21,
-                "works": 386545,
-                "advanced": 7958,
-                "needTime": 378586,
-                "needYield": 0,
-                "saveState": 387,
-                "restoreState": 387,
-                "isEOF": 1,
-                "direction": "forward",
-                "docsExamined": 386544
+                }
               }
             }
           },
@@ -165,26 +506,47 @@
         }
       },
       "nReturned": 7958,
-      "executionTimeMillisEstimate": 255
-    },
-    {
-      "$lookup": {
-        "from": "reviews",
-        "as": "reviews_from_lookup",
-        "localField": "join_key",
-        "foreignField": "game.join_key"
-      },
-      "totalDocsExamined": 498420157,
-      "totalKeysExamined": 1102503,
-      "collectionScans": 142,
-      "indexesUsed": [
-        "game.join_key_1"
-      ],
-      "nReturned": 7958,
-      "executionTimeMillisEstimate": 494813
+      "executionTimeMillisEstimate": 2337
     },
     {
       "$addFields": {
+        "is_indie_game": {
+          "$or": [
+            {
+              "$eq": [
+                "$game_type",
+                {
+                  "$const": "Indie"
+                }
+              ]
+            },
+            {
+              "$gt": [
+                {
+                  "$size": [
+                    {
+                      "$filter": {
+                        "input": "$reviews_from_lookup",
+                        "as": "rev",
+                        "cond": {
+                          "$eq": [
+                            "$$rev.game.game_type",
+                            {
+                              "$const": "Indie"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "$const": 0
+                }
+              ]
+            }
+          ]
+        },
         "critic_source": {
           "$filter": {
             "input": "$reviews_from_lookup",
@@ -213,7 +575,18 @@
         }
       },
       "nReturned": 7958,
-      "executionTimeMillisEstimate": 494950
+      "executionTimeMillisEstimate": 2957,
+      "expressionEvaluationPeakMemoryBytes": 0
+    },
+    {
+      "$match": {
+        "is_indie_game": {
+          "$eq": true
+        }
+      },
+      "nReturned": 3514,
+      "executionTimeMillisEstimate": 3038,
+      "expressionEvaluationPeakMemoryBytes": 512
     },
     {
       "$addFields": {
@@ -228,8 +601,9 @@
           ]
         }
       },
-      "nReturned": 7958,
-      "executionTimeMillisEstimate": 494956
+      "nReturned": 3514,
+      "executionTimeMillisEstimate": 3054,
+      "expressionEvaluationPeakMemoryBytes": 0
     },
     {
       "$match": {
@@ -273,8 +647,9 @@
           }
         ]
       },
-      "nReturned": 3480,
-      "executionTimeMillisEstimate": 495003
+      "nReturned": 1234,
+      "executionTimeMillisEstimate": 3075,
+      "expressionEvaluationPeakMemoryBytes": 512
     },
     {
       "$project": {
@@ -286,14 +661,19 @@
         "first_release_date": "$igdb.first_release_date",
         "game_type": {
           "$ifNull": [
+            "$game_type",
             {
-              "$first": [
-                "$critic_source.game.game_type"
-              ]
-            },
-            {
-              "$first": [
-                "$reviews_from_lookup.game.game_type"
+              "$ifNull": [
+                {
+                  "$first": [
+                    "$critic_source.game.game_type"
+                  ]
+                },
+                {
+                  "$first": [
+                    "$reviews_from_lookup.game.game_type"
+                  ]
+                }
               ]
             }
           ]
@@ -302,26 +682,24 @@
         "steam_total_reviews": "$steam.total_reviews",
         "steam_positive_ratio": "$steam.positive_ratio"
       },
-      "nReturned": 3480,
-      "executionTimeMillisEstimate": 495065
+      "nReturned": 1234,
+      "executionTimeMillisEstimate": 3089,
+      "expressionEvaluationPeakMemoryBytes": 0
     }
   ],
+  "queryShapeHash": "D370D26484D892BF776CE33B80B57A4C46CE23286E39551081FE0942090B69B8",
   "serverInfo": {
-    "host": "fedora",
+    "host": "RosyPC",
     "port": 27017,
-    "version": "7.0.48",
-    "gitVersion": "6937736f0539a5d4c8edb2970255b9369cb385a5"
+    "version": "9.0.4",
+    "gitVersion": "64ade602b836c9adeffba7fa038c887ffab56196"
   },
   "serverParameters": {
-    "internalQueryFacetBufferSizeBytes": 104857600,
     "internalQueryFacetMaxOutputDocSizeBytes": 104857600,
     "internalLookupStageIntermediateDocumentMaxSizeBytes": 104857600,
-    "internalDocumentSourceGroupMaxMemoryBytes": 104857600,
-    "internalQueryMaxBlockingSortMemoryUsageBytes": 104857600,
     "internalQueryProhibitBlockingMergeOnMongoS": 0,
-    "internalQueryMaxAddToSetBytes": 104857600,
-    "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": 104857600,
-    "internalQueryFrameworkControl": "forceClassicEngine"
+    "internalQueryFrameworkControl": "trySbeRestricted",
+    "internalQueryPlannerIgnoreIndexWithCollationForRegex": 1
   },
   "command": {
     "aggregate": "games",
@@ -353,6 +731,35 @@
       },
       {
         "$addFields": {
+          "is_indie_game": {
+            "$or": [
+              {
+                "$eq": [
+                  "$game_type",
+                  "Indie"
+                ]
+              },
+              {
+                "$gt": [
+                  {
+                    "$size": {
+                      "$filter": {
+                        "input": "$reviews_from_lookup",
+                        "as": "rev",
+                        "cond": {
+                          "$eq": [
+                            "$$rev.game.game_type",
+                            "Indie"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  0
+                ]
+              }
+            ]
+          },
           "critic_source": {
             "$filter": {
               "input": "$reviews_from_lookup",
@@ -375,6 +782,11 @@
               }
             }
           }
+        }
+      },
+      {
+        "$match": {
+          "is_indie_game": true
         }
       },
       {
@@ -418,11 +830,16 @@
           "first_release_date": "$igdb.first_release_date",
           "game_type": {
             "$ifNull": [
+              "$game_type",
               {
-                "$first": "$critic_source.game.game_type"
-              },
-              {
-                "$first": "$reviews_from_lookup.game.game_type"
+                "$ifNull": [
+                  {
+                    "$first": "$critic_source.game.game_type"
+                  },
+                  {
+                    "$first": "$reviews_from_lookup.game.game_type"
+                  }
+                ]
               }
             ]
           },
