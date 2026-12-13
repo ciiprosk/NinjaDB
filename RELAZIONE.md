@@ -249,8 +249,8 @@ Vincolo NON imposto e motivo: L'obbligatorietà delle metriche e recensioni meta
 ### `idx_games_hltb_backlog` e `idx_games_steam_reviews` su `games`
 
 Entrambi gli indici creati non usano un indice composto ESR perché il primo `$match` valuta un `$or` tra due campi diversi, appunto `hltb.count_backlog` e `steam.total_reviews`, senza un `$sort` iniziale. In questo caso due indici non ESR sono più adatti di un indice composto.
-* **Indice scartato e perché**:
-	1. Indice composto su `hltb.count_backlog` e `steam.total_reviews` (`op4_idx_composto.json`): scartato perché con un `$or` su due campi distinti senza `$sort` iniziale MongoDB non lo sfrutta, restando in `COLLSCAN` su `386.544` documenti (`totalKeysExamined: 0`, `3.549 ms`) a differenza dei due indici singoli in `OR` (`7.958` `docsExamined` sul `$cursor` e `2.693 ms` complessivi in `op4_all_idx.json`, affiancati dall'indice `game.join_key_1` su `reviews` per la `$lookup`).
+* **Indice scartato e perché:** 
+	1. **Indice composto su `hltb.count_backlog` e `steam.total_reviews` (`op4_idx_composto.json`):** scartato perché solo il primo campo funge da prefisso dell'indice, mentre i valori di `steam.total_reviews` risultano sparsi e non ricercabili direttamente tramite `IXSCAN`. Poiché MongoDB attiva l'unione indicizzata (`OR`) solo se _tutti_ i rami dell'`$or` dispongono di un prefisso indicizzato, l'ottimizzatore ignora l'indice e ricade in `COLLSCAN` sui `386.544` documenti (`totalKeysExamined: 0`, `3.549 ms`).
 ---
 
 ### `idx_leaderboards_igdb_category` (`{ igdb_id: 1, category_name: 1 }`)
