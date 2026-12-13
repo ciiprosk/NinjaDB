@@ -1,0 +1,441 @@
+{
+  "explainVersion": "1",
+  "stages": [
+    {
+      "$cursor": {
+        "queryPlanner": {
+          "namespace": "ninjaDB.games",
+          "indexFilterSet": false,
+          "parsedQuery": {
+            "$or": [
+              {
+                "$and": [
+                  {
+                    "hltb.count_backlog": {
+                      "$gte": 10000
+                    }
+                  },
+                  {
+                    "hltb.count_backlog": {
+                      "$type": [
+                        "number"
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "steam.total_reviews": {
+                  "$gte": 1000
+                }
+              }
+            ]
+          },
+          "queryHash": "9C117298",
+          "planCacheKey": "2529C5A1",
+          "optimizationTimeMillis": 0,
+          "maxIndexedOrSolutionsReached": false,
+          "maxIndexedAndSolutionsReached": false,
+          "maxScansToExplodeReached": false,
+          "winningPlan": {
+            "stage": "SUBPLAN",
+            "inputStage": {
+              "stage": "PROJECTION_DEFAULT",
+              "transformBy": {
+                "_id": 1,
+                "hltb.count_backlog": 1,
+                "igdb.first_release_date": 1,
+                "igdb.name": 1,
+                "join_key": 1,
+                "steam.positive_ratio": 1,
+                "steam.total_reviews": 1
+              },
+              "inputStage": {
+                "stage": "COLLSCAN",
+                "filter": {
+                  "$or": [
+                    {
+                      "$and": [
+                        {
+                          "hltb.count_backlog": {
+                            "$gte": 10000
+                          }
+                        },
+                        {
+                          "hltb.count_backlog": {
+                            "$type": [
+                              "number"
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "steam.total_reviews": {
+                        "$gte": 1000
+                      }
+                    }
+                  ]
+                },
+                "direction": "forward"
+              }
+            }
+          },
+          "rejectedPlans": []
+        },
+        "executionStats": {
+          "executionSuccess": true,
+          "nReturned": 7958,
+          "executionTimeMillis": 4509,
+          "totalKeysExamined": 0,
+          "totalDocsExamined": 386544,
+          "executionStages": {
+            "stage": "SUBPLAN",
+            "nReturned": 7958,
+            "executionTimeMillisEstimate": 281,
+            "works": 386545,
+            "advanced": 7958,
+            "needTime": 378586,
+            "needYield": 0,
+            "saveState": 387,
+            "restoreState": 387,
+            "isEOF": 1,
+            "inputStage": {
+              "stage": "PROJECTION_DEFAULT",
+              "nReturned": 7958,
+              "executionTimeMillisEstimate": 281,
+              "works": 386545,
+              "advanced": 7958,
+              "needTime": 378586,
+              "needYield": 0,
+              "saveState": 387,
+              "restoreState": 387,
+              "isEOF": 1,
+              "transformBy": {
+                "_id": 1,
+                "hltb.count_backlog": 1,
+                "igdb.first_release_date": 1,
+                "igdb.name": 1,
+                "join_key": 1,
+                "steam.positive_ratio": 1,
+                "steam.total_reviews": 1
+              },
+              "inputStage": {
+                "stage": "COLLSCAN",
+                "filter": {
+                  "$or": [
+                    {
+                      "$and": [
+                        {
+                          "hltb.count_backlog": {
+                            "$gte": 10000
+                          }
+                        },
+                        {
+                          "hltb.count_backlog": {
+                            "$type": [
+                              "number"
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "steam.total_reviews": {
+                        "$gte": 1000
+                      }
+                    }
+                  ]
+                },
+                "nReturned": 7958,
+                "executionTimeMillisEstimate": 278,
+                "works": 386545,
+                "advanced": 7958,
+                "needTime": 378586,
+                "needYield": 0,
+                "saveState": 387,
+                "restoreState": 387,
+                "isEOF": 1,
+                "direction": "forward",
+                "docsExamined": 386544
+              }
+            }
+          },
+          "allPlansExecution": []
+        }
+      },
+      "nReturned": 7958,
+      "executionTimeMillisEstimate": 1073
+    },
+    {
+      "$lookup": {
+        "from": "reviews",
+        "as": "reviews_from_lookup",
+        "localField": "join_key",
+        "foreignField": "game.join_key"
+      },
+      "totalDocsExamined": 1173925,
+      "totalKeysExamined": 1173925,
+      "collectionScans": 0,
+      "indexesUsed": [
+        "game.join_key_1"
+      ],
+      "nReturned": 7958,
+      "executionTimeMillisEstimate": 4255
+    },
+    {
+      "$addFields": {
+        "critic_source": {
+          "$filter": {
+            "input": "$reviews_from_lookup",
+            "as": "critics",
+            "cond": {
+              "$and": [
+                {
+                  "$eq": [
+                    "$$critics.game.game_type",
+                    {
+                      "$const": "Indie"
+                    }
+                  ]
+                },
+                {
+                  "$eq": [
+                    "$$critics.source_type",
+                    {
+                      "$const": "critic"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "nReturned": 7958,
+      "executionTimeMillisEstimate": 4408
+    },
+    {
+      "$addFields": {
+        "counted_critic_reviews": {
+          "$size": [
+            "$critic_source"
+          ]
+        },
+        "avg_score": {
+          "$avg": [
+            "$critic_source.score.normalized_100"
+          ]
+        }
+      },
+      "nReturned": 7958,
+      "executionTimeMillisEstimate": 4411
+    },
+    {
+      "$match": {
+        "$and": [
+          {
+            "counted_critic_reviews": {
+              "$lte": 10
+            }
+          },
+          {
+            "$or": [
+              {
+                "$and": [
+                  {
+                    "counted_critic_reviews": {
+                      "$eq": 0
+                    }
+                  },
+                  {
+                    "steam.positive_ratio": {
+                      "$gte": 85
+                    }
+                  }
+                ]
+              },
+              {
+                "$and": [
+                  {
+                    "counted_critic_reviews": {
+                      "$gt": 0
+                    }
+                  },
+                  {
+                    "avg_score": {
+                      "$gte": 80
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "nReturned": 3480,
+      "executionTimeMillisEstimate": 4445
+    },
+    {
+      "$project": {
+        "_id": true,
+        "join_key": true,
+        "counted_critic_reviews": true,
+        "avg_score": true,
+        "game_name": "$igdb.name",
+        "first_release_date": "$igdb.first_release_date",
+        "game_type": {
+          "$ifNull": [
+            {
+              "$first": [
+                "$critic_source.game.game_type"
+              ]
+            },
+            {
+              "$first": [
+                "$reviews_from_lookup.game.game_type"
+              ]
+            }
+          ]
+        },
+        "backlog_count": "$hltb.count_backlog",
+        "steam_total_reviews": "$steam.total_reviews",
+        "steam_positive_ratio": "$steam.positive_ratio"
+      },
+      "nReturned": 3480,
+      "executionTimeMillisEstimate": 4508
+    }
+  ],
+  "serverInfo": {
+    "host": "fedora",
+    "port": 27017,
+    "version": "7.0.48",
+    "gitVersion": "6937736f0539a5d4c8edb2970255b9369cb385a5"
+  },
+  "serverParameters": {
+    "internalQueryFacetBufferSizeBytes": 104857600,
+    "internalQueryFacetMaxOutputDocSizeBytes": 104857600,
+    "internalLookupStageIntermediateDocumentMaxSizeBytes": 104857600,
+    "internalDocumentSourceGroupMaxMemoryBytes": 104857600,
+    "internalQueryMaxBlockingSortMemoryUsageBytes": 104857600,
+    "internalQueryProhibitBlockingMergeOnMongoS": 0,
+    "internalQueryMaxAddToSetBytes": 104857600,
+    "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": 104857600,
+    "internalQueryFrameworkControl": "forceClassicEngine"
+  },
+  "command": {
+    "aggregate": "games",
+    "pipeline": [
+      {
+        "$match": {
+          "$or": [
+            {
+              "hltb.count_backlog": {
+                "$type": "number",
+                "$gte": 10000
+              }
+            },
+            {
+              "steam.total_reviews": {
+                "$gte": 1000
+              }
+            }
+          ]
+        }
+      },
+      {
+        "$lookup": {
+          "from": "reviews",
+          "localField": "join_key",
+          "foreignField": "game.join_key",
+          "as": "reviews_from_lookup"
+        }
+      },
+      {
+        "$addFields": {
+          "critic_source": {
+            "$filter": {
+              "input": "$reviews_from_lookup",
+              "as": "critics",
+              "cond": {
+                "$and": [
+                  {
+                    "$eq": [
+                      "$$critics.game.game_type",
+                      "Indie"
+                    ]
+                  },
+                  {
+                    "$eq": [
+                      "$$critics.source_type",
+                      "critic"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "$addFields": {
+          "counted_critic_reviews": {
+            "$size": "$critic_source"
+          },
+          "avg_score": {
+            "$avg": "$critic_source.score.normalized_100"
+          }
+        }
+      },
+      {
+        "$match": {
+          "counted_critic_reviews": {
+            "$lte": 10
+          },
+          "$or": [
+            {
+              "counted_critic_reviews": 0,
+              "steam.positive_ratio": {
+                "$gte": 85
+              }
+            },
+            {
+              "counted_critic_reviews": {
+                "$gt": 0
+              },
+              "avg_score": {
+                "$gte": 80
+              }
+            }
+          ]
+        }
+      },
+      {
+        "$project": {
+          "_id": 1,
+          "join_key": 1,
+          "game_name": "$igdb.name",
+          "first_release_date": "$igdb.first_release_date",
+          "game_type": {
+            "$ifNull": [
+              {
+                "$first": "$critic_source.game.game_type"
+              },
+              {
+                "$first": "$reviews_from_lookup.game.game_type"
+              }
+            ]
+          },
+          "backlog_count": "$hltb.count_backlog",
+          "steam_total_reviews": "$steam.total_reviews",
+          "steam_positive_ratio": "$steam.positive_ratio",
+          "counted_critic_reviews": 1,
+          "avg_score": 1
+        }
+      }
+    ],
+    "cursor": {},
+    "$db": "ninjaDB"
+  },
+  "ok": 1
+}
