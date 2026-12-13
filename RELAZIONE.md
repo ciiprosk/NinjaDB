@@ -138,7 +138,7 @@ Alternativa scartata (eventuale): Referencing, perché le recensioni selezionate
 Operazioni che motivano la scelta: OP2
 Rischio al crescere dei dati: Trascurabile, poiché gli array sono limitati durante il preprocessing a un massimo di 6 recensioni OpenCritic/MetaCritic (2 positive, 2 neutre e 2 negative se presenti) e 6 di Steam (3 positive e 3 negative se presenti), evitando una crescita incontrollata dei documenti.
 
-Esempio per `games`:
+Esempio per `reviews`:
 -------------------------------------------
 ```json
 {
@@ -157,7 +157,7 @@ Esempio per `games`:
     voted_up: true
 }
 ```
-Esempio per `reviews`:
+Esempio per `games`:
 -------------------------------------------
 ```json
 {
