@@ -293,6 +293,103 @@ db.leaderboards.findOne(
 
 Risultato:
 ```js
+{
+  category_name: 'Any%',
+  total_runs: 137,
+  igdb_id: 19565,
+  top_runs: [
+    {
+      run_id: 'zxpdr68y',
+      player_id: 'xyl5wkvj',
+      primary_time_s: 10645,
+      date: '2026-03-17',
+      video_url: 'https://youtu.be/IUZTb1AKnzI',
+      platform_id: 'gde35n6k',
+      emulated: false
+    },
+    {
+      run_id: 'yoeq520z',
+      player_id: 'xyl5wkvj',
+      primary_time_s: 10772,
+      date: '2025-08-08',
+      video_url: 'https://youtu.be/UB9x65q8KkM',
+      platform_id: 'gde35n6k',
+      emulated: false
+    },
+    {
+      run_id: 'zx0pjvkz',
+      player_id: '8q3q5wqj',
+      primary_time_s: 10783,
+      date: '2025-08-25',
+      video_url: 'https://youtu.be/rqDX5L55nUA',
+      platform_id: '4p9zjrer',
+      emulated: false
+    },
+    {
+      run_id: 'yd4o2njy',
+      player_id: '8q3q5wqj',
+      primary_time_s: 10804,
+      date: '2025-08-19',
+      video_url: 'https://youtu.be/XpQfPMu-UHg',
+      platform_id: '4p9zjrer',
+      emulated: false
+    },
+    {
+      run_id: 'z5wwl3dz',
+      player_id: '8q3q5wqj',
+      primary_time_s: 10828,
+      date: '2025-08-14',
+      video_url: 'https://youtu.be/UUYPkHxg81o',
+      platform_id: '4p9zjrer',
+      emulated: false
+    },
+    {
+      run_id: 'zpoo8kvm',
+      player_id: '8q3q5wqj',
+      primary_time_s: 10875,
+      date: '2025-08-11',
+      video_url: 'https://youtu.be/HjUHkNxbKVE',
+      platform_id: '4p9zjrer',
+      emulated: false
+    },
+    {
+      run_id: 'zpo946xm',
+      player_id: 'xyl5wkvj',
+      primary_time_s: 10914,
+      date: '2025-06-24',
+      video_url: 'https://youtu.be/pgPygBqgD1c',
+      platform_id: 'gde35n6k',
+      emulated: false
+    },
+    {
+      run_id: 'zx0xd8ez',
+      player_id: '8q3q5wqj',
+      primary_time_s: 10954,
+      date: '2025-07-30',
+      video_url: 'https://youtu.be/NUu3nEIFmSw',
+      platform_id: '4p9zjrer',
+      emulated: false
+    },
+    {
+      run_id: 'zg6onnvm',
+      player_id: '8q3q5wqj',
+      primary_time_s: 10989,
+      date: '2025-07-28',
+      video_url: 'https://youtu.be/brEv-tejh5c',
+      platform_id: '4p9zjrer',
+      emulated: false
+    },
+    {
+      run_id: 'z16pdejm',
+      player_id: 'v8l0we48',
+      primary_time_s: 11018,
+      date: '2025-06-23',
+      video_url: 'https://www.youtube.com/watch?v=R27Z3JzcbHQ',
+      platform_id: '4p9zjrer',
+      emulated: false
+    }
+  ]
+}
 ```
 
 Query 2 (OP2): Classificare i giochi in base agli score e individuare divergenze tra critica e utenti
@@ -752,17 +849,154 @@ I documenti restituiti complessivamente dalla pipeline sono 1.234; di seguito vi
 |**`$addFields`**|Calcola il numero di recensioni della critica (`counted_critic_reviews`) e il punteggio medio (`avg_score`) per ciascun gioco Indie.|Sì, è un vincolo logico stabilito dalla definizione dell'operazione, poiché il `$match` finale filtra proprio sui campi calcolati in questo stage.|
 |**`$match`**|Seleziona i giochi con un numero basso di recensioni critiche ($\le 10$), ma con `positive_ratio` di Steam $\ge 85$ (se non ci sono recensioni critiche) oppure `avg_score` $\ge 80$ (se il numero di recensioni critiche è $> 0$).|Sì, posizionarlo prima di `$project` evita di costruire e rinominare campi per moltissimi giochi scartati in questa fase.|
 |**`$project`**|Seleziona, rinomina e normalizza i campi finali dell'output (`game_name`, `game_type`, metriche Steam/HLTB e punteggi critica).|Parzialmente, è convenzionalmente usato come stage finale per formattare l'output ed evitare lavoro sui documenti scartati, anche se l'ottimizzatore di MongoDB anticipa comunque una proiezione interna dei campi necessari.|
-Pipeline 3 (OP?): ...
+
+Pipeline 3 (OP5):Confrontare qualità (punteggi critica e utenti Metacritic/Steam) ed engagement (HLTB) dei videogiochi appartenenti al franchise `"Final Fantasy"`.
 ```js
-```
+db.games.aggregate([
+  // 1. Filtra direttamente i giochi appartenenti al franchise "Final Fantasy"
+  {
+    $match: {
+      "igdb.franchises": "Final Fantasy"
+    }
+  },
+  // 2. Ordina per score critica/utenti (Metacritic poi Steam) e infine per engagement HLTB
+  {
+    $sort: {
+      "metacritic.metascore": -1,
+      "metacritic.userscore": -1,
+      "steam.metascore": -1,
+      "steam.userscore": -1,
+      "hltb.count_total": -1
+    }
+  },
+  // 3. Proietta e formatta i campi per il confronto
+  {
+    $project: {
+      _id: 0,
+      igdb_id: "$_id",
+      titolo: "$igdb.name",
+      data_uscita: "$igdb.first_release_date",
+      franchises: "$igdb.franchises",
+      metacritic_metascore: "$metacritic.metascore",
+      metacritic_userscore: "$metacritic.userscore",
+      steam_metascore: "$steam.metascore",
+      steam_userscore: "$steam.userscore",
+      steam_positive_ratio: { $round: ["$steam.positive_ratio", 2] },
+      hltb_engagement: { $ifNull: ["$hltb.count_total", 0] }
+    }
+  }
+]);
 
 Risultato:
-```
+```js
+[
+  {
+    "igdb_id": 421,
+    "titolo": "Final Fantasy IX",
+    "data_uscita": "2000-07-07T00:00:00+00:00",
+    "franchises": [
+      "Final Fantasy"
+    ],
+    "metacritic_metascore": 94,
+    "metacritic_userscore": 89,
+    "steam_metascore": 94,
+    "steam_userscore": 89,
+    "steam_positive_ratio": null,
+    "hltb_engagement": 15147
+  },
+  {
+    "igdb_id": 90101,
+    "titolo": "Super Smash Bros. Ultimate",
+    "data_uscita": "2018-12-07T00:00:00+00:00",
+    "franchises": [
+      "Metroid",
+      "Kirby",
+      "The Legend of Zelda",
+      "Splatoon",
+      "Mario",
+      "Donkey Kong",
+      "F-Zero",
+      "Star Fox",
+      "Fire Emblem",
+      "Sonic The Hedgehog",
+      "Pok├®mon",
+      "Yoshi",
+      "Pikmin",
+      "Pac-Man",
+      "Final Fantasy",
+      "Xenoblade",
+      "Mega Man",
+      "Metal Gear Solid",
+      "Bayonetta",
+      "Street Fighter",
+      "Earthbound",
+      "Animal Crossing",
+      "Punch-Out!!",
+      "Castlevania",
+      "Wario",
+      "Super Smash Bros.",
+      "Kid Icarus"
+    ],
+    "metacritic_metascore": 93,
+    "metacritic_userscore": 87,
+    "steam_metascore": 93,
+    "steam_userscore": 87,
+    "steam_positive_ratio": null,
+    "hltb_engagement": 9374
+  },
+  {
+    "igdb_id": 143232,
+    "titolo": "Final Fantasy XIV: Endwalker",
+    "data_uscita": "2021-12-07T00:00:00+00:00",
+    "franchises": [
+      "Final Fantasy"
+    ],
+    "metacritic_metascore": 92,
+    "metacritic_userscore": 90,
+    "steam_metascore": 92,
+    "steam_positive_ratio": null,
+    "hltb_engagement": 837
+  },
+  // ... (356 documenti omessi su 362 totali)
+  {
+    "igdb_id": 405454,
+    "titolo": "Final Fantasy Resonance",
+    "data_uscita": "2026-10-22T00:00:00+00:00",
+    "franchises": [
+      "Final Fantasy"
+    ],
+    "steam_positive_ratio": null,
+    "hltb_engagement": 0
+  },
+  {
+    "igdb_id": 127876,
+    "titolo": "Final Fantasy: World Wide Words",
+    "data_uscita": "2014-09-16T00:00:00+00:00",
+    "franchises": [
+      "Final Fantasy"
+    ],
+    "steam_positive_ratio": null,
+    "hltb_engagement": 0
+  },
+  {
+    "igdb_id": 409709,
+    "titolo": "Final Fantasy XIII-2 DLC Bundle Pack",
+    "data_uscita": null,
+    "franchises": [
+      "Final Fantasy"
+    ],
+    "steam_positive_ratio": null,
+    "hltb_engagement": 0
+  }
+]
+
 ```
 
 | Stage | Ruolo | L'ordine degli stage influisce sulle prestazioni? |
 | ----- | ----- | ------------------------------------------------- |
-|       |       |                                                   |
+|```$match```|Filtra i giochi appartenenti al franchise "Final Fantasy".|Sì, va posto per primo per sfruttare l'indice ```multikey idx_games_igdb_franchises``` ed evitare di ordinare l'intera collezione (```386.544``` documenti).|
+|```$sort```|Ordina i titoli filtrati in base agli score di critica/utenza e all'engagement HLTB.|Sì, eseguirlo dopo $match riduce l'ordinamento in memoria ai soli 362 documenti rilevanti.|
+|```$project```|Rinomina i campi, arrotonda ```positive_ratio``` e sostituisce i valori nulli di engagement con ```0```.|Sì, posto alla fine evita di eseguire espressioni e calcoli su documenti che verrebbero scartati o riordinati.|
 
 ## 7. Riflessione critica e uso dell'AI (max 250 parole)
 L'AI è stata impiegata principalmente per generare e ottimizzare gli script di recupero e pulizia dei dati dalle API di IGDB, Steam e Speedrun.com.
