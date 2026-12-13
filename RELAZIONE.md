@@ -21,6 +21,15 @@ L'applicazione consente ad analisti di mercato, publisher e giocatori di confron
 | OP5 | Confrontare qualità ed engagement per sviluppatore o saga                                                             |     R      |             B             | `developers` o `collections`; raggruppamento, conteggio giochi e score medi; ordinamento per score medio                                                           | È un'analisi comparativa sul catalogo, che richiede aggregazioni su più giochi e viene presumibilmente eseguita meno frequentemente.                       |
 | OP6 | Inserire una nuova speedrun e aggiornare la Top 10 della relativa categoria                                           |     W      |             M             | Identificativo univoco della run; `game_id`, `category_id`, `primary_time_s`.                                                                                      | L'inserimento deve evitare duplicazioni e mantenere aggiornata la leaderboard, ordinata per tempo e limitata a dieci risultati.                            |
 | OP7 | Confrontare tempi e numero di run tra hardware originale ed emulatore per gioco e piattaforma                         |     R      |             M             | `igdb_id`, `category_id`, `emulated`, `platform_id`, `video_url`; ordinamento per `primary_time_s` crescente.                                                      | Le community competitive distinguono spesso i record su console reale da quelli su emulatore per garantire parità di condizioni.                           |
+| ID  | Operazione                                                                                                            | Tipo (R/W) | Frequenza stimata (A/M/B) | Campi di filtro/ordinamento                                                                                                                                                                                              | Motivazione della stima (1-2 righe)                                                                                                                        |
+| :-: | :-------------------------------------------------------------------------------------------------------------------- | :--------: | :-----------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OP1 | Recuperare le 10 speedrun più veloci completate al 100% per uno specifico gioco e una specifica categoria di speedrun |     R      |             A             | Filtro: `game_id`, `category_id`. Recupero di `top_runs`, già ordinato per `primary_time_s` crescente e limitato a 10.                                                                                                   | È una funzionalità centrale della pagina di un gioco, consultata frequentemente dagli utenti per visualizzare le migliori prestazioni.                     |
+| OP2 | Classificare i giochi in base agli score e individuare divergenze tra critica e utenti                                |     R      |             A             | `metacritic.metascore`, `steam.total_positive`, `steam.total_reviews`; divergenza calcolata; `reviews.opencritic`, `reviews.steam`.                                                                                      | Permette di individuare giochi con valutazioni discordanti, escludendo quelli con un numero insufficiente di voti per rendere il confronto significativo.  |
+| OP3 | Calcolare l'attività speedrun per gioco e categoria di speedrun, confrontandola con le metriche del gioco             |     R      |             B             | <br>Filtro: `igdb_id > 0`, `primary_time_s > 0`;<br>Raggruppamento: `igdb_id`, `category_id`;<br>Metriche calcolate: numero di run, tempo migliore e tempo medio;<br>Collegamento con `games` tramite `igdb_id` e `_id`. | È un'analisi aggregata che richiede l'elaborazione dello storico delle run e l'integrazione con le metriche del catalogo.                                  |
+| OP4 | Individuare giochi Indie popolari o con backlog elevato, poche recensioni critiche e ottime valutazioni               |     R      |             B             | `hltb.count_backlog`, `steam.total_reviews`, `game_type` ("Indie"), `source_type` ("critic"), `score.normalized_100`, `steam.positive_ratio`                                                                             | È un'analisi esplorativa su più collezioni (`games` e `reviews`), eseguita saltuariamente per scoprire titoli Indie di qualità poco coperti dalla critica. |
+| OP5 | Confrontare qualità ed engagement per sviluppatore o saga                                                             |     R      |             B             | `developers` o `collections`; raggruppamento, conteggio giochi e score medi; ordinamento per score medio                                                                                                                 | È un'analisi comparativa sul catalogo, che richiede aggregazioni su più giochi e viene presumibilmente eseguita meno frequentemente.                       |
+| OP6 | Inserire una nuova speedrun e aggiornare la Top 10 della relativa categoria                                           |     W      |             M             | Identificativo univoco della run; `game_id`, `category_id`, `primary_time_s`.                                                                                                                                            | L'inserimento deve evitare duplicazioni e mantenere aggiornata la leaderboard, ordinata per tempo e limitata a dieci risultati.                            |
+| OP7 | Confrontare tempi e numero di run tra hardware originale ed emulatore per gioco e piattaforma                         |     R      |             M             | `igdb_id`, `category_id`, `emulated`, `platform_id`, `video_url`; ordinamento per `primary_time_s` crescente.                                                                                                            | Le community competitive distinguono spesso i record su console reale da quelli su emulatore per garantire parità di condizioni.                           |
 
 
 ## 2. Modellazione (max 120 parole per relazione)
@@ -138,7 +147,7 @@ Alternativa scartata (eventuale): Referencing, perché le recensioni selezionate
 Operazioni che motivano la scelta: OP2
 Rischio al crescere dei dati: Trascurabile, poiché gli array sono limitati durante il preprocessing a un massimo di 6 recensioni OpenCritic/MetaCritic (2 positive, 2 neutre e 2 negative se presenti) e 6 di Steam (3 positive e 3 negative se presenti), evitando una crescita incontrollata dei documenti.
 
-Esempio per `games`:
+Esempio per `reviews`:
 -------------------------------------------
 ```json
 {
@@ -157,7 +166,7 @@ Esempio per `games`:
     voted_up: true
 }
 ```
-Esempio per `reviews`:
+Esempio per `games`:
 -------------------------------------------
 ```json
 {
@@ -222,8 +231,8 @@ Vincolo NON imposto e motivo: L'obbligatorietà delle metriche e recensioni meta
 | `indexes/idx_reviews_esr`                             | 2                     | `COLLSCAN`, `SORT` → `SORT_MERGE` (`4x IXSCAN`), `FETCH`, `LIMIT` | 3.502.237 → 41                                          | 334          | 30        | 6183 → 13       | `op2_before_index.json`, `op2_after_index.json`                         |
 | `idx_games_hltb_backlog` in `indexes/indx_pip4_games` | 4                     | `COLLSCAN` → `FETCH, OR, IXSCAN, IXSCAN`                          | 1.560.469 → 1.181.883 (reviews) 386.544 → 7.958 (games) | 0 → 8.062    | 1.234     | 3.052 → 2.693   | `op4_ZERO.json`, `op4_lookup_idx.json`, `op4_all_idx.json`              |
 | `idx_games_steam_reviews` in `indexes/indx_pip4_games | 4                     | `COLLSCAN` → `FETCH, OR IXSCAN, IXSCAN`                           | 1.560.469 → 1.181.883 (reviews) 386.544 → 7.958 (games) | 0 → 8.062    | 1.234     | 3.052 → 2.693   | `op4_ZERO.json`, `op4_lookup_idx.json`, `op4_all_idx.json`              |
-| `indexes/idx_leaderboard_igdb_id_category_name` | 1 | `COLLSCAN` → `IXSCAN`, `FETCH` | 34.051 → 1 | 1 | 1 | 116 → 3 | `op1_index.md` |
-| `idx_games_igdb_franchises` | 5 | `COLLSCAN` → `IXSCAN`, `FETCH` | 386.544 → 362 | 362 | 362 | 672 → 10 | `op5_before_index.md`, `op5_after_index.md`, `op5_discarded_indexes.md` |
+| `indexes/idx_leaderboard_igdb_id_category_name`       | 1                     | `COLLSCAN` → `IXSCAN`, `FETCH`                                    | 107.928 → 1                                             | 1            | 1         | 434 → 1         | `op1_index.md`                                                          |
+| `idx_games_igdb_franchises`                           | 5                     | `COLLSCAN` → `IXSCAN`, `FETCH`                                    | 386.544 → 362                                           | 362          | 362       | 1.335 → 9       | `op5_before_index.md`, `op5_after_index.md`, `op5_discarded_indexes.md` |
 | `idx_speedrun_emulations`                             | 7 (`emulated: false`) | `COLLSCAN` → `IXSCAN`, `FETCH`                                    | 3.711.182 → 5                                           | 5            | 5         | 2.573 → 1       | `op7_preindex.json`, `op7_postindex.json`                               |
 | `idx_speedrun_emulations`                             | 7 (`emulated: true`)  | `COLLSCAN` → `IXSCAN`, `FETCH`                                    | 3.711.182 → 5                                           | 5            | 5         | 2.334 → 0       | `op7_emulated_preindex.json`, `op7_emulated_postindex.json`             |
 
@@ -246,18 +255,19 @@ Entrambi gli indici creati non usano un indice composto ESR perché il primo `$m
 	1. Indice composto su `hltb.count_backlog` e `steam.total_reviews` (`op4_idx_composto.json`): scartato perché con un `$or` su due campi distinti senza `$sort` iniziale MongoDB non lo sfrutta, restando in `COLLSCAN` su `386.544` documenti (`totalKeysExamined: 0`, `3.549 ms`) a differenza dei due indici singoli in `OR` (`7.958` `docsExamined` sul `$cursor` e `2.693 ms` complessivi in `op4_all_idx.json`, affiancati dall'indice `game.join_key_1` su `reviews` per la `$lookup`).
 ---
 
-### `idx_leaderboard_igdb_id_category_name` (`{ igdb_id: 1, category_name: 1 }`)
+### `idx_leaderboards_igdb_category` (`{ igdb_id: 1, category_name: 1 }`)
 * **Ordine dei campi (ESR):** **Equality** su entrambi i campi, con prima `igdb_id` per garantire il riutilizzo dell'indice anche per query che cercano tutte le categorie di un singolo gioco senza filtrare per nome categoria.
 * **Indice scartato (e perché):**
   * `{ category_name: 1, igdb_id: 1 }` (invertito): non riutilizzabile tramite prefisso per singolo gioco.
-  * `{ igdb_id: 1 }` e `{ category_name: 1 }` (singoli): scartato il secondo dal planner; con `findOne` (`LIMIT 1`) scorre le chiavi del gioco (`keysExamined`: 2, `docsExamined`: 2) e senza limite esamina tutti i 12 documenti del gioco prima di filtrare la categoria.
+  * `{ igdb_id: 1 }` e `{ category_name: 1 }` (singoli): esaminano tutti i 12 documenti del gioco prima di filtrare.
+
 ---
 
-### `idx_games_igdb_franchises` (`{ "igdb.franchises": 1 }`)
+### `idx_games_franchises` (`{ "igdb.franchises": 1 }`)
 * **Ordine dei campi (se ESR):** indice singolo multikey (campo array), sufficiente a isolare i 362 titoli prima dell'ordinamento in memoria.
 * **Indice scartato (e perché):**
-  * `{ "igdb.franchises": 1, "metacritic.metascore": -1, "metacritic.userscore": -1, "steam.metascore": -1, "steam.userscore": -1, "hltb.count_total": -1 }` (composto ESR con i campi di ordinamento): guadagno prestazionale praticamente nullo (9 ms contro 10 ms dell'indice singolo, nonostante l'eliminazione dello stage `SORT`) a fronte di maggior consumo di RAM e costo in scrittura.
-  * `{ "metacritic.metascore": -1, "igdb.franchises": 1 }` (non-ESR): 1.667 ms; violando la regola ESR viene ignorato dal Query Planner, ricadendo su un `COLLSCAN`.
+  * `{ "igdb.franchises": 1, "metacritic.metascore": -1, "metacritic.userscore": -1, "steam.metascore": -1, "steam.userscore": -1, "hltb.count_total": -1 }` (composto ESR con i campi di ordinamento): guadagno trascurabile (6 ms) a fronte di maggior consumo di RAM e costo in scrittura.
+  * `{ "metacritic.metascore": -1, "igdb.franchises": 1 }` (non-ESR): 1.914 ms, peggiore del `COLLSCAN`.
 
 ---
 
@@ -606,8 +616,21 @@ db.speedruns.aggregate([ //Cerchiamo nelle speedrun
 ```
 
 Risultato:
-```js
-```
+
+| Gioco                                     | Categoria         | N. run | Miglior tempo | Tempo medio   | HLTB (storia principale) | Metacritic | OpenCritic |
+| ----------------------------------------- | ----------------- | ------ | ------------- | ------------- | ------------------------ | ---------- | ---------- |
+| Link                                      | Individual Level  | 9.706  | 0,983 s       | 11,55 s       | —                        | —          | —          |
+| Nintendo World Championships: NES Edition | IGT               | 8.627  | 0,510 s       | 19,46 s       | 5h 02m                   | 73         | 72,87      |
+| Getting Over It with Bennett Foddy        | Glitchless        | 7.237  | 1m 02,623s    | 4m 16,15s     | 6h                       | —          | —          |
+| The Legend of Zelda: A Link to the Past   | No Major Glitches | 6.345  | 21m 34s       | 1h 24m 31,12s | 15h                      | —          | —          |
+| Super Mario Odyssey                       | Any%              | 6.285  | 59m 29s       | 1h 22m 48,83s | 12h 04m 31s              | 97         | 90,85      |
+| Super Mario Sunshine                      | Any%              | 6.224  | 1h 13m 33s    | 1h 47m 16,89s | 15h                      | 92         | —          |
+| Hades                                     | Any Heat          | 6.068  | 2m 13s        | 8m 56,99s     | 22h                      | 93         | 89,77      |
+| Google Minesweeper                        | Any%              | 6.064  | 0,167 s       | 59,19 s       | —                        | —          | —          |
+| Super Bear Adventure                      | Single Bears      | 5.593  | 7,44 s        | 35,60 s       | —                        | —          | —          |
+| Refunct                                   | Any%              | 5.531  | 2m 18,94s     | 3m 13,48s     | 23m                      | —          | —          |
+
+_Nota:_ `—` _indica un valore non disponibile (_`0` _per HLTB,_ `null` _per Metacritic e OpenCritic). 
 
 | Stage      | Ruolo                                                                                       | L'ordine degli stage influisce sulle prestazioni?                             |
 | ---------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -772,4 +795,4 @@ L'AI è stata impiegata principalmente per generare e ottimizzare gli script di 
 Per ottimizzare la OP4, l'AI aveva suggerito di creare un unico indice composto su `hltb.count_backlog` e `steam.total_reviews`. Abbiamo rifiutato questa proposta dopo averla testata con `explain`: trattandosi di un filtro `$or` su due campi distinti senza ordinamento iniziale, MongoDB ignorava l'indice composto ricadendo in `COLLSCAN`. Abbiamo quindi optato per due indici singoli separati, riuscendo ad attivare una scansione indicizzata in `OR`.
 
 **Una decisione di cui siamo meno convinti:**
-In fase di ETL non abbiamo popolato in modo uniforme il campo `game_type` su tutti i documenti della collezione `games`, lasciandolo valorizzato soprattutto nei documenti di `reviews`. Di conseguenza, nella pipeline OP4 siamo stati costretti a filtrare i titoli Indie solo *dopo* aver eseguito la `$lookup` su `reviews`, esaminando oltre un milione di recensioni anche per giochi poi scartati. Normalizzando subito `game_type` su `games` avremmo potuto anticipare il filtro al primo `$match`.
+Per la Pipeline N.5 (OP3), abbiamo deciso di non realizzare un indice dedicato sulla collezione `speedruns`. L'indice composto `idx_speedrun_emulations`, creato per la Query N.3 (OP7), aveva prodotto ottimi risultati per l'interrogazione prevista, ma non ha migliorato le prestazioni della pipeline. Dalle misurazioni con `explain` è emerso un tempo di esecuzione di 17.196 ms con l'indice, contro 10.036 ms senza, esaminando in entrambi i casi 3.711.182 documenti. Abbiamo quindi preferito non introdurre un ulteriore indice, pur riconoscendo che non è esclusa l'esistenza di una soluzione più efficiente, poiché l'operazione dedicata è stata stimata essere di bassa frequenza.
