@@ -1,4 +1,4 @@
-const d = db.getSiblingDB("NinjaDB");
+const d = db.getSiblingDB("ninjaDB");
 
 const source = d.getCollection("speedrun");
 const mapping = d.getCollection("speedrun_game_mapping");
