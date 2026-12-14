@@ -861,6 +861,7 @@ I documenti restituiti complessivamente dalla pipeline sono 1.234; di seguito vi
 |**`$addFields`**|Calcola il numero di recensioni della critica (`counted_critic_reviews`) e il punteggio medio (`avg_score`) per ciascun gioco Indie.|Sì, è un vincolo logico stabilito dalla definizione dell'operazione, poiché il `$match` finale filtra proprio sui campi calcolati in questo stage.|
 |**`$match`**|Seleziona i giochi con un numero basso di recensioni critiche ($\le 10$), ma con `positive_ratio` di Steam $\ge 85$ (se non ci sono recensioni critiche) oppure `avg_score` $\ge 80$ (se il numero di recensioni critiche è $> 0$).|Sì, posizionarlo prima di `$project` evita di costruire e rinominare campi per moltissimi giochi scartati in questa fase.|
 |**`$project`**|Seleziona, rinomina e normalizza i campi finali dell'output (`game_name`, `game_type`, metriche Steam/HLTB e punteggi critica).|Parzialmente, è convenzionalmente usato come stage finale per formattare l'output ed evitare lavoro sui documenti scartati, anche se l'ottimizzatore di MongoDB anticipa comunque una proiezione interna dei campi necessari.|
+
 Pipeline 3 (OP5): Confrontare qualità (punteggi critica e utenti Metacritic/Steam) ed engagement (HLTB) dei videogiochi appartenenti al franchise `"Final Fantasy"`.
 ```js
 db.games.aggregate([
