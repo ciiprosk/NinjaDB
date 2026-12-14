@@ -655,4 +655,8 @@ db.games.aggregate([
 
 ## Commenti
 
-<!-- TODO: Inserire qui il commento sul confronto prima/dopo la creazione dell'indice multikey { "igdb.franchises": 1 } -->
+Come si può notare nell'output successivo alla creazione dell'indice multikey ```{ "igdb.franchises": 1 }```, il piano di esecuzione sostituisce la scansione lineare con un accesso tramite indice (```IXSCAN``` seguito da ```FETCH```), leggendo 392.579 chiavi ed esaminando comunque tutti i 386.544 documenti (```totalKeysExamined```: 392.579, ```totalDocsExamined```: 386.544).
+
+_Nota: l'indice creato è un indice multikey in quanto igdb.franchises è un array di stringhe_
+
+Dal confronto tra il prima e il dopo la creazione dell'indice si nota che, a differenza di un filtro su una singola saga specifica, un filtro di esistenza globale (`$exists: true, $ne: []`) richiede di scorrere l'intero intervallo delle chiavi dell'indice multikey (`[MinKey, MaxKey]`) e di accedere comunque a tutti i documenti per valutare i campi non indicizzati, portando il tempo di esecuzione da 1.169 ms a 2.442 ms.

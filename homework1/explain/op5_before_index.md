@@ -595,4 +595,4 @@ db.games.aggregate([
 
 ## Commento
 
-<!-- TODO: Inserire qui il commento sul piano senza indice (es. COLLSCAN su 386544 documenti in 1169 ms) -->
+Come si può notare nell'output di explain prima della creazione dell'indice, MongoDB è costretto a eseguire una scansione completa dell'intera collezione (```COLLSCAN```), esaminando tutti i 386.544 documenti di games (```totalKeysExamined```: 0) per individuare i 29.470 titoli con il campo franchise valorizzato, completando l'esecuzione in 1.169 ms.
