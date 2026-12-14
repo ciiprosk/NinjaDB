@@ -25,10 +25,10 @@ L'applicazione consente ad analisti di mercato, publisher e giocatori di confron
 
 Relazione 1: Gioco - Speedrun
 Cardinalità: 1-N --> le speedrun si riferiscono ad uno specifico gioco, il quale può avere N speedrun
-Scelta: Ibrido. Le run complete vengono memorizzate nella collezione separata `speedrun`, mentre le migliori dieci per ciascuna coppia gioco-categoria vengono mantenute nella collezione `leaderboards`, in documenti contenenti un array limitato a dieci elementi.
+Scelta: Ibrido. Le run complete vengono memorizzate nella collezione separata `speedruns`, mentre le migliori dieci per ciascuna coppia gioco-categoria vengono mantenute nella collezione `leaderboards`, in documenti contenenti un array limitato a dieci elementi.
 Alternativa scartata (eventuale): Embedding completo delle run nel documento `games`, perché avrebbe comportato una crescita potenzialmente incontrollata dei documenti.
 Operazioni che motivano la scelta: OP1, OP3, OP6
-Rischio al crescere dei dati: Lo storico `speedrun` può crescere senza limiti a livello di collezione, mentre gli array `top_runs` sono bounded. È necessario mantenere la coerenza tra lo storico e le classifiche materializzate.
+Rischio al crescere dei dati: Lo storico `speedruns` può crescere senza limiti a livello di collezione, mentre gli array `top_runs` sono bounded. È necessario mantenere la coerenza tra lo storico e le classifiche materializzate.
 
 Esempio per `games`:
 -------------------------------------------
@@ -65,7 +65,7 @@ Esempio per `leaderboards`:
 }
 ```
 
-Esempio per `speedrun`:
+Esempio per `speedruns`:
 -------------------------------------------
 ```javascript
 {
