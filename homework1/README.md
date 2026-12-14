@@ -38,25 +38,7 @@ Per utilizzare il progetto sono necessari:
 
 - **MongoDB Server 5.0 o successivo** e **MongoDB Shell (`mongosh`)**. La versione minima è richiesta, tra l'altro, da uno degli script di integrazione delle recensioni che utilizza `$setWindowFields`.
 - **MongoDB Database Tools**, in particolare `mongoimport`, per importare file JSON e JSONL quando richiesto.
-- **Python 3** per gli script di acquisizione, pulizia e preprocessing.
-- Le librerie Python richieste dai singoli script. In base alle procedure utilizzate possono essere necessarie `requests`, `aiohttp`, `pandas`, `pymongo`, `howlongtobeatpy` e `playwright`.
-- **Chromium per Playwright**, soltanto per gli script di scraping che utilizzano Playwright.
-
-Le dipendenze Python possono essere installate in un ambiente virtuale. Ad esempio:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install requests aiohttp pandas pymongo howlongtobeatpy playwright
-```
-
-Per gli script che utilizzano Playwright è inoltre necessario installare il browser:
-
-```bash
-playwright install chromium
-```
-
-Non tutti gli script richiedono tutte le librerie elencate: installare le dipendenze in funzione delle procedure che si intende eseguire.
+- **Python 3 + librerie** per gli script di acquisizione, pulizia e preprocessing.
 
 ## Organizzazione delle cartelle
 
