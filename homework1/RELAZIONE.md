@@ -272,7 +272,7 @@ Entrambi gli indici creati non usano un indice composto ESR perché il primo `$m
 Per ogni pipeline: | Stage | Ruolo (1 riga) |
 L'ordine degli stage influisce sulle prestazioni? (1 riga)
 
-Query 1 (OP1): ...
+Query 1 (OP1): Quali sono le migliori 10 speedrun per il gioco "Marvel's Spider-Man" per la categoria di speedrun "Any%"?
 ```js
 // Top 10 speedrun categoria "Any%" per Marvel's Spider-Man (igdb_id: 19565)
 db.leaderboards.findOne(
