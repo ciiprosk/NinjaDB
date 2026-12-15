@@ -126,10 +126,10 @@ CREATE (s: Speedrun{
 **modellazione delle relazioni** GAME
 1. `CREATE (g1: Game) -[:HAS_GENRE]->(g2: Genre)`
 2. `CREATE (g1:Game) -[:HAS_THEME]->(t:Theme)`
-3. `CREATE (g1:Game) -[:BELONGS_TO]->(f:Franchise)`
+3. `CREATE (g1:Game) -[:BELONGS_TO_FRANCHISE]->(f:Franchise)`
 4. `CREATE (g1:Game) -[:DEVELOPED_BY]->(d:Developer)`
 5. `CREATE (g1:Game) -[:AVAILABLE_ON]->(p: Platform)`
-6. `CREATE (g1:Game) -[:IN_COLLECTION]->(c: Collection)`
+6. `CREATE (g1:Game) -[:BELONGS_TO_COLLECTION]->(c: Collection)`
 7. `CREATE (g1: Game)-[:HAS_SPEEDRUN]->(s: Speedrun)`
 
 **modellazione relazioni SPEEDRUN**
