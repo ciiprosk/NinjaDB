@@ -41,8 +41,8 @@ Questa sarebbe la nostra prima classificazione:
 
 | Campo MongoDB             | Rappresentazione Neo4j    |
 | ------------------------- | ------------------------- |
-| `igdb.name`               | Proprietà di Game         |
-| `igdb.first_release_date` | Proprietà di Game         |
+| `igdb.title`              | Proprietà di Game         |
+| `igdb.release_date`       | Proprietà di Game         |
 | `igdb.genres`             | Relazione con Genre       |
 | `igdb.platforms`          | Relazione con Platform    |
 | `igdb.themes`             | Relazione con Theme       |

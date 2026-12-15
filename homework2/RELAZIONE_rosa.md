@@ -47,8 +47,8 @@ APPUNTI
    ```cypher
     CREATE (g: Game {
 		    igdb_id: INTEGER,
-		    name: STRING,
-		    first_release_date: DATE,
+		    title: STRING,
+		    release_date: DATE,
 		    hltb_count_backlog: INTEGER,
 		    hltb_count_retired: INTEGER,
 		    hltb_count_comp: INTEGER,
@@ -132,10 +132,10 @@ CREATE (s: Speedrun{
 **modellazione delle relazioni** GAME
 1. `CREATE (g1: Game) -[:HAS_GENRE]->(g2: Genre)`
 2. `CREATE (g1:Game) -[:HAS_THEME]->(t:Theme)`
-3. `CREATE (g1:Game) -[:BELONGS_TO]->(f:Franchise)`
+3. `CREATE (g1:Game) -[:BELONGS_TO_FRANCHISE]->(f:Franchise)`
 4. `CREATE (g1:Game) -[:DEVELOPED_BY]->(d:Developer)`
 5. `CREATE (g1:Game) -[:AVAILABLE_ON]->(p: Platform)`
-6. `CREATE (g1:Game) -[:IN_COLLECTION]->(c: Collection)`
+6. `CREATE (g1:Game) -[:BELONGS_TO_COLLECTION]->(c: Collection)`
 7. `CREATE (g1: Game)-[:HAS_SPEEDRUN]->(s: Speedrun)`
 
 **modellazione relazioni SPEEDRUN**
@@ -143,6 +143,9 @@ CREATE (s: Speedrun{
 2. `CREATE (s1:Speedrun) -[:IN_CATEGORY]->(c: Category)`
 3. `CREATE (s1:Speedrun) -[:ON_PLATFORM]->(p: Platform)`
 4. `CREATE (s:Speedrun) -[:IN_REGION]->(r: Region)`
+
+
+### we raga qui ho scoperto che: per Platform, in games_import.py il nodo viene creato con {name: value} (nomi IGDB come "PC", "PlayStation 5"), mentre nelle speedrun avete platform_id e platform_name (es. "8gej2n93" → "PC"). Usare MERGE (p:Platform {name: platform_name}) permette di unificare le piattaforme dei giochi con quelle delle speedrun!
 
 **considerazioni sulle lable senza id univoco**
 1. creo id unico
