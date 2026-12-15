@@ -1,3 +1,4 @@
 # File JSON troppo grande: non caricare su GitHub
 homework2/temp_script_import/mongodb_to_neo/*
 .obsidian/
+.env

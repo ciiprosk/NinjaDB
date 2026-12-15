@@ -80,8 +80,14 @@ APPUNTI
    ```
 4. PLATFORM:
    ```cypher
-   CREATE (p: Platform {name: STRING})
+		 CREATE (:Platform {
+		  canonical_name: String,
+		  igdb_names: List[String],
+		  speedrun_names: List[String],
+		  peripherals: List[String]
+		})
    ```
+   fattoc osi perché le piattaforme sono diverse su maes e speedruns ma solo la stessa csoa
 5. COLLECTION
    ```cypher
    CREATE (c: Collection {name: STRING})
@@ -92,7 +98,7 @@ APPUNTI
    ```
 7. DEVELOPER
    ```cypher
-   CREATE (d: Developer {name: STRING})
+   CREATE (d: Developer {id: STRING, name: STRING})
    ```
 8. SPEEDRUN
 ```cypher
