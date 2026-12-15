@@ -153,8 +153,10 @@ CREATE (s: Speedrun{
 3. `CREATE (s1:Speedrun) -[:ON_PLATFORM]->(p: Platform)`
 4. `CREATE (s:Speedrun) -[:IN_REGION]->(r: Region)`
 
-**modellazione relazioni SPEEDRUNNER/PLAYER**
-1. `CREATE (s:Speedrunner) -[: IN_REGION]->(r: Region)`
+**considerazioni sulle lable senza id univoco**
+1. creo id unico
+2. vincolo di univocità
+
 -------------------------------------------
 
 Corrispondenza tra i modelli:
