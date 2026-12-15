@@ -47,8 +47,8 @@ APPUNTI
    ```cypher
     CREATE (g: Game {
 		    igdb_id: INTEGER,
-		    name: STRING,
-		    first_release_date: DATE,
+		    title: STRING,
+		    release_date: DATE,
 		    hltb_count_backlog: INTEGER,
 		    hltb_count_retired: INTEGER,
 		    hltb_count_comp: INTEGER,
