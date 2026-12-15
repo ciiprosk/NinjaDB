@@ -138,6 +138,9 @@ CREATE (s: Speedrun{
 3. `CREATE (s1:Speedrun) -[:ON_PLATFORM]->(p: Platform)`
 4. `CREATE (s:Speedrun) -[:IN_REGION]->(r: Region)`
 
+
+### we raga qui ho scoperto che: per Platform, in games_import.py il nodo viene creato con {name: value} (nomi IGDB come "PC", "PlayStation 5"), mentre nelle speedrun avete platform_id e platform_name (es. "8gej2n93" → "PC"). Usare MERGE (p:Platform {name: platform_name}) permette di unificare le piattaforme dei giochi con quelle delle speedrun!
+
 **considerazioni sulle lable senza id univoco**
 1. creo id unico
 2. vincolo di univocità
