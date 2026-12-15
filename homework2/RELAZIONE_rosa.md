@@ -4,12 +4,12 @@ Componenti: [nome cognome, matricola]
 
 ## 1. Workload esteso
 
-| ID  | Operazione                                                                                                                                                                                                                                                                                                                                                                                      | Tipo (R/W) | Frequenza stimata | Campi di filtro/ordinamento | Motivazione della stima (1 riga)                                                                                                                                                |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OP1 | Recupera le 10 speedrun più veloci completate al 100% per un gioco e una categoria.                                                                                                                                                                                                                                                                                                             | R          | A                 |                             | È una funzionalità centrale della pagina di un gioco, consultata frequentemente dagli utenti per visualizzare le migliori prestazioni.                                          |
-| OP2 | Calcola numero di run, tempo migliore e tempo medio per gioco e categoria, confrontandoli con le metriche del gioco.                                                                                                                                                                                                                                                                            | R          | B                 |                             | È un'analisi aggregata che richiede l'elaborazione delle run e l'integrazione con le metriche del catalogo, presumibilmente eseguita occasionalmente.                           |
-| OP3 | Dato un giocatore, trovare altri giocatori che competono negli stessi giochi e nelle stesse categorie, confrontando i rispettivi tempi e individuando i rivali più competitvi.                                                                                                                                                                                                                  | R          | M                 |                             | È una funzionalità esplorativa che permette ai giocatori di confrontare le proprie prestazioni con quelle degli altri utenti e individuare potenziali rivali.                   |
-| OP4 | Individuare giochi simili e confrontarne le metriche:** dato un gioco di riferimento, individuare altri giochi che condividono uno o più elementi tra generi, sviluppatori, franchise e temi, sfruttando gli attraversamenti delle relazioni nel grafo. Per i giochi individuati, confrontare le metriche di qualità e popolarità provenienti da Metacritic, OpenCritic, Steam e HowLongToBeat. | R          | B                 |                             | È un'operazione esplorativa che richiede l'attraversamento di diverse relazioni e il confronto delle metriche dei giochi individuati, presumibilmente eseguita occasionalmente. |
+| ID  | Operazione                                                                                                                                                                                                                                                                                                                                                                                    | Tipo (R/W) | Frequenza stimata | Campi di filtro/ordinamento | Motivazione della stima (1 riga)                                                                                                                                                |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OP1 | Recupera le 10 speedrun più veloci completate al 100% per un gioco e una categoria.                                                                                                                                                                                                                                                                                                           | R          | A                 |                             | È una funzionalità centrale della pagina di un gioco, consultata frequentemente dagli utenti per visualizzare le migliori prestazioni.                                          |
+| OP2 | Calcola numero di run, tempo migliore e tempo medio per gioco e categoria, confrontandoli con le metriche del gioco.                                                                                                                                                                                                                                                                          | R          | B                 |                             | È un'analisi aggregata che richiede l'elaborazione delle run e l'integrazione con le metriche del catalogo, presumibilmente eseguita occasionalmente.                           |
+| OP3 | Dato un giocatore, trovare altri giocatori che competono negli stessi giochi e nelle stesse categorie, confrontando i rispettivi tempi e individuando i rivali più competitvi.                                                                                                                                                                                                                | R          | M                 |                             | È una funzionalità esplorativa che permette ai giocatori di confrontare le proprie prestazioni con quelle degli altri utenti e individuare potenziali rivali.                   |
+| OP4 | Individuare giochi simili e confrontarne le metriche: dato un gioco di riferimento, individuare altri giochi che condividono uno o più elementi tra generi, sviluppatori, franchise e temi, sfruttando gli attraversamenti delle relazioni nel grafo. Per i giochi individuati, confrontare le metriche di qualità e popolarità provenienti da Metacritic, OpenCritic, Steam e HowLongToBeat. | R          | B                 |                             | È un'operazione esplorativa che richiede l'attraversamento di diverse relazioni e il confronto delle metriche dei giochi individuati, presumibilmente eseguita occasionalmente. |
 
 ## 2. Modellazione a grafo (max 120 parole per elemento)
 
@@ -94,21 +94,7 @@ APPUNTI
    ```cypher
    CREATE (d: Developer {name: STRING})
    ```
-8. REVIEW:
-   ```cypher
-   CREATE (r: Review{
-			   id: STRING,
-			   source_type: STRING (critic o user),
-			   author: STRING,
-			   publication_name: STRING,
-			   source: STRING,
-			   score: FLOAT,
-			   text: STRING,
-	   }
-   )
-   ```
-   nota sulle reviews: con _id da games si pososno recperare le pubblicazion, si potrebbe considerare_, anche platform????
-9. SPEEDRUN
+8. SPEEDRUN
 ```cypher
 CREATE (s: Speedrun{
 			run_id: STRING,
@@ -144,8 +130,7 @@ CREATE (s: Speedrun{
 4. `CREATE (g1:Game) -[:DEVELOPED_BY]->(d:Developer)`
 5. `CREATE (g1:Game) -[:AVAILABLE_ON]->(p: Platform)`
 6. `CREATE (g1:Game) -[:IN_COLLECTION]->(c: Collection)`
-7. `CREATE (g1:Game) -[:HAS_REVIEW]->(r: Review)`
-8. `CREATE (g1: Game)-[:HAS_SPEEDRUN]->(s: Speedrun)`
+7. `CREATE (g1: Game)-[:HAS_SPEEDRUN]->(s: Speedrun)`
 
 **modellazione relazioni SPEEDRUN**
 1. `CREATE (s1:Speedrun) -[:PERFORMED_BY]->(p: Speedrunner)`
