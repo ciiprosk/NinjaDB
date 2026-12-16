@@ -1,6 +1,5 @@
-# Relazione HW2 – [nome gruppo]
-
-Componenti: [nome cognome, matricola]
+# Relazione HW2 – [NinjaDB
+Componenti: [Rosa Passaro, IE22700227, Omar Silano IE22700120, Antonio Vitale IE22700259]
 
 ## 1. Workload esteso
 
