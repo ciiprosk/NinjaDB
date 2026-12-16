@@ -3,11 +3,17 @@ use("ninjaDB");
 
 const fs = require("fs");
 const path = require("path");
+
 const outputDir = path.join(__dirname, "franchise_collections");
 fs.mkdirSync(outputDir, { recursive: true });
 
-// Estrae le associazioni nome-entità / ID gioco
-function extractAssociations(field, mergeAdventure = false) {
+
+// ==========================================
+// ESTRAZIONE ASSOCIAZIONI
+// ==========================================
+
+function extractAssociations(field) {
+
     return db.games.aggregate([
         {
             $unwind: `$igdb.${field}`
@@ -30,19 +36,6 @@ function extractAssociations(field, mergeAdventure = false) {
                 name: { $ne: "" }
             }
         },
-        ...(mergeAdventure ? [
-            {
-                $set: {
-                    name: {
-                        $cond: [
-                            { $toLower: "$name" },
-                            "Adventure",
-                            "$name"
-                        ]
-                    }
-                }
-            }
-        ] : []),
         {
             $group: {
                 _id: {
@@ -67,8 +60,13 @@ function extractAssociations(field, mergeAdventure = false) {
     ]).toArray();
 }
 
-// Conversione in CSV
+
+// ==========================================
+// CONVERSIONE IN CSV
+// ==========================================
+
 function toCSV(rows) {
+
     const escapeCSV = value =>
         '"' + String(value).replace(/"/g, '""') + '"';
 
@@ -80,11 +78,20 @@ function toCSV(rows) {
     ].join("\n");
 }
 
-// Estrazione
-const franchises = extractAssociations("franchises", false);
-const collections = extractAssociations("collections", true);
 
-// Scrittura file
+// ==========================================
+// ESTRAZIONE
+// ==========================================
+
+const franchises = extractAssociations("franchises");
+
+const collections = extractAssociations("collections");
+
+
+// ==========================================
+// SCRITTURA FILE
+// ==========================================
+
 fs.writeFileSync(
     path.join(outputDir, "franchises_games.csv"),
     toCSV(franchises),
@@ -92,19 +99,45 @@ fs.writeFileSync(
 );
 
 fs.writeFileSync(
-    path.join(outputDir , "collections_games.csv"),
+    path.join(outputDir, "collections_games.csv"),
     toCSV(collections),
     "utf8"
 );
 
-// Riepilogo
+
+// ==========================================
+// RIEPILOGO
+// ==========================================
+
 print("ESTRAZIONE COMPLETATA");
 print("----------------------");
+
 print("Associazioni Franchise-Gioco: " + franchises.length);
+
 print("Associazioni Collection-Gioco: " + collections.length);
-print("Franchise distinti: " + new Set(franchises.map(x => x.name)).size);
-print("Collection distinte: " + new Set(collections.map(x => x.name)).size);
+
+print(
+    "Franchise distinti: " +
+    new Set(franchises.map(x => x.name)).size
+);
+
+print(
+    "Collection distinte: " +
+    new Set(collections.map(x => x.name)).size
+);
+
 print("");
+
+print("Prime 20 Collection:");
+
+printjson(
+    [...new Set(collections.map(x => x.name))].slice(0, 20)
+);
+
+print("");
+
 print("File creati:");
+
 print(path.join(outputDir, "franchises_games.csv"));
+
 print(path.join(outputDir, "collections_games.csv"));

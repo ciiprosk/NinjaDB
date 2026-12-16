@@ -155,6 +155,12 @@ CREATE (s: Speedrun{
 games -> recupero di id di compagmie di sviluppo per le omonimie
 Nel modello MongoDB i developers sono rappresentati come array di stringhe, senza identificativi univoci. Durante la migrazione verso Neo4j è stato effettuato un arricchimento dei dati mediante l'API IGDB, recuperando gli identificativi ufficiali delle aziende sviluppatrici. Tali identificativi vengono utilizzati esclusivamente nel modello a grafo per distinguere aziende omonime e garantire una corretta identificazione dei nodi Developer, senza modificare il database MongoDB originale.
 
+---
+## un rischio
+**Rischio al crescere dei dati (supernodi):**
+
+Alcuni nodi Game presentano un numero elevato di relazioni `BELONGS_TO_FRANCHISE`. È stato verificato che tali associazioni sono già presenti nel database MongoDB originale e non derivano da duplicazioni o errori introdotti durante l'importazione del CSV. Si è quindi deciso di preservare le associazioni originali, senza applicare limiti artificiali al numero di franchise per gioco.
+
 -------------------------------------------
 
 Corrispondenza tra i modelli:
