@@ -103,14 +103,15 @@ APPUNTI
    company_id: "igdb:id" [è l'id della casa di sviluppo recuperata da igdb] facciamo tipo stringa per rislvere valroi che nonhannoi dentificativo
 8. SPEEDRUN
 ```cypher
-CREATE (s: Speedrun{
-			run_id: STRING,
-			primary_time_s: FLOAT,
-			video_url: STRING (url yt),
-			date: DATE,
-			emulated: BOOLEAN,
-	}
-)
+CREATE (:Speedrun {
+    run_id: STRING,
+    primary_time_s: FLOAT,
+    video_url: STRING,
+    date: DATE,
+    emulated: BOOLEAN,
+    region_id: STRING,
+    region_name: STRING
+})
 ```
 10. SPEEDRUNNER
    ```cypher

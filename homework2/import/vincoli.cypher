@@ -30,3 +30,7 @@ REQUIRE p.canonical_name IS UNIQUE;
 CREATE CONSTRAINT developer_company_id_unique IF NOT EXISTS
 FOR (d:Developer)
 REQUIRE d.company_id IS UNIQUE;
+
+CREATE CONSTRAINT category_id_unique IF NOT EXISTS
+FOR (c:Category)
+REQUIRE c.category_id IS UNIQUE;
