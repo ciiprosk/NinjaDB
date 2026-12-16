@@ -22,3 +22,8 @@ REQUIRE c.name IS UNIQUE;
 CREATE CONSTRAINT platform_canonical_name_unique IF NOT EXISTS
 FOR (p:Platform)
 REQUIRE p.canonical_name IS UNIQUE;
+
+//Vincolo di Developers
+CREATE CONSTRAINT developer_company_id_unique IF NOT EXISTS
+FOR (d:Developer)
+REQUIRE d.company_id IS UNIQUE;

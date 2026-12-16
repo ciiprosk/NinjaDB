@@ -87,7 +87,7 @@ def main():
         driver.verify_connectivity()
         print("Connessione a Neo4j riuscita!")
 
-        with driver.session() as session:
+        with driver.session(database="ninjaDB") as session:
 
             session.run("""
                 CREATE CONSTRAINT platform_canonical_name_unique IF NOT EXISTS
