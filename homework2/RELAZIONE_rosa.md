@@ -98,8 +98,9 @@ APPUNTI
    ```
 7. DEVELOPER
    ```cypher
-   CREATE (d: Developer {id: STRING, name: STRING})
+   CREATE (d: Developer {company_id: STRING, name: STRING})
    ```
+   company_id: "igdb:id" [è l'id della casa di sviluppo recuperata da igdb] facciamo tipo stringa per rislvere valroi che nonhannoi dentificativo
 8. SPEEDRUN
 ```cypher
 CREATE (s: Speedrun{
@@ -150,6 +151,9 @@ CREATE (s: Speedrun{
 **considerazioni sulle lable senza id univoco**
 1. creo id unico
 2. vincolo di univocità
+---
+games -> recupero di id di compagmie di sviluppo per le omonimie
+Nel modello MongoDB i developers sono rappresentati come array di stringhe, senza identificativi univoci. Durante la migrazione verso Neo4j è stato effettuato un arricchimento dei dati mediante l'API IGDB, recuperando gli identificativi ufficiali delle aziende sviluppatrici. Tali identificativi vengono utilizzati esclusivamente nel modello a grafo per distinguere aziende omonime e garantire una corretta identificazione dei nodi Developer, senza modificare il database MongoDB originale.
 
 -------------------------------------------
 

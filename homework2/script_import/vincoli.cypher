@@ -13,10 +13,13 @@ CREATE CONSTRAINT franchise_name_unique IF NOT EXISTS
 FOR (f:Franchise)
 REQUIRE f.name IS UNIQUE;
 
+
 // Vincolo di unicità per COLLECTION
+
 CREATE CONSTRAINT collection_name_unique IF NOT EXISTS
 FOR (c:Collection)
 REQUIRE c.name IS UNIQUE;
+
 
 // Vincolo di unicità per PLATFORM
 CREATE CONSTRAINT platform_canonical_name_unique IF NOT EXISTS
