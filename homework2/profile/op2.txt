@@ -1,0 +1,76 @@
+//Calcolare l'attività speedrun per gioco e categoria di speedrun, 
+//confrontandola con le metriche del gioco
+
+PROFILE
+//stiamo cercando relazioni gioco-speedrun-categoria
+MATCH (g:Game)-[:HAS_SPEEDRUN]->(s:Speedrun)-[:IN_CATEGORY]->(c:Category)
+
+WITH g, c,
+     count(s) AS n_runs, 
+     min(s.primary_time_s) AS best_time,
+     avg(s.primary_time_s) AS average_time
+
+ORDER BY n_runs DESC //decrescente, quindi dal maggior numero di run
+LIMIT 10 //max 10 risultati per coerenza con l'homework 1
+
+RETURN
+    g.igdb_id AS game_id,
+    g.name AS game,
+    c.category_id AS category_id,
+    c.name AS category,
+    n_runs,
+    best_time,
+    average_time,
+    g.metacritic_score AS metacritic_score,
+    g.steam_positive_ratio AS steam_positive_ratio,
+    g.steam_total_reviews AS steam_total_reviews,
+    g.opencritic_average_score AS opencritic_average_score,
+    g.hltb_count_backlog AS hltb_backlog,
+    g.hltb_count_total AS hltb_total;
+
+
+
+Cypher 25
+
+Planner COST
+
+Runtime PIPELINED
+
+Runtime version 2026.11.0
+
+Batch size 1024
+
++---------------------+----+------------------------------------------------------------------------------------------------------+----------------+---------+---------+----------------+------------------------+-----------+-------------+---------------------+
+| Operator            | Id | Details                                                                                              | Estimated Rows | Rows    | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Time (ms) | Ordered by  | Pipeline            |
++---------------------+----+------------------------------------------------------------------------------------------------------+----------------+---------+---------+----------------+------------------------+-----------+-------------+---------------------+
+| +ProduceResults     |  0 | game_id, game, category_id, category, n_runs, best_time, average_time, metacritic_score,             |             10 |      10 |       0 |              0 |                    0/0 |     0.394 |             |                     |
+| |                   |    | steam_positive_ratio, steam_total_reviews, opencritic_average_score, hltb_backlog, hltb_total        |                |         |         |                |                        |           |             |                     |
+| |                   +----+------------------------------------------------------------------------------------------------------+----------------+---------+---------+----------------+------------------------+-----------+             |                     |
+| +Projection         |  1 | cache[g.steam_total_reviews] AS steam_total_reviews, cache[g.igdb_id] AS game_id,                    |             10 |      10 |      25 |                |                   15/0 |     0.472 |             |                     |
+| |                   |    | cache[c.category_id] AS category_id, cache[g.hltb_count_backlog] AS hltb_backlog,                    |                |         |         |                |                        |           |             |                     |
+| |                   |    | cache[g.metacritic_score] AS metacritic_score, cache[c.name] AS category,                            |                |         |         |                |                        |           |             |                     |
+| |                   |    | cache[g.steam_positive_ratio] AS steam_positive_ratio, cache[g.name] AS game,                        |                |         |         |                |                        |           |             |                     |
+| |                   |    | cache[g.hltb_count_total] AS hltb_total,                                                             |                |         |         |                |                        |           |             |                     |
+| |                   |    | cache[g.opencritic_average_score] AS opencritic_average_score                                        |                |         |         |                |                        |           |             |                     |
+| |                   +----+------------------------------------------------------------------------------------------------------+----------------+---------+---------+----------------+------------------------+-----------+             |                     |
+| +CacheProperties    |  2 | cache[c.category_id], cache[g.igdb_id], cache[g.steam_total_reviews], cache[g.hltb_count_total],     |             10 |      10 |      95 |                |                  16/13 |     3.963 |             |                     |
+| |                   |    | cache[g.hltb_count_backlog], cache[g.steam_positive_ratio], cache[c.name],                           |                |         |         |                |                        |           |             |                     |
+| |                   |    | cache[g.opencritic_average_score], cache[g.metacritic_score], cache[g.name]                          |                |         |         |                |                        |           |             |                     |
+| |                   +----+------------------------------------------------------------------------------------------------------+----------------+---------+---------+----------------+------------------------+-----------+             |                     |
+| +Top                |  3 | n_runs DESC LIMIT 10                                                                                 |             10 |      10 |       0 |         658304 |                    0/0 |    12.681 | n_runs DESC | In Pipeline 2       |
+| |                   +----+------------------------------------------------------------------------------------------------------+----------------+---------+---------+----------------+------------------------+-----------+-------------+---------------------+
+| +OrderedAggregation |  4 | c, g, count(s) AS n_runs, min(cache[s.primary_time_s]) AS best_time, avg(cache[s.primary_time_s]) AS |           1926 |  107928 | 7422362 |          54464 |           965734/79593 |  2205.544 |             | In Pipeline 1       |
+| |                   |    |  average_time                                                                                        |                |         |         |                |                        |           |             |                     |
+| |                   +----+------------------------------------------------------------------------------------------------------+----------------+---------+---------+----------------+------------------------+-----------+             +---------------------+
+| +Filter             |  5 | g:Game                                                                                               |        3711181 | 3711181 | 7422362 |                |                        |           |             |                     |
+| |                   +----+------------------------------------------------------------------------------------------------------+----------------+---------+---------+----------------+                        |           |             |                     |
+| +Expand(All)        |  6 | (s)<-[:HAS_SPEEDRUN]-(g)                                                                             |        3711181 | 3711181 | 7422362 |                |                        |           |             |                     |
+| |                   +----+------------------------------------------------------------------------------------------------------+----------------+---------+---------+----------------+                        |           |             |                     |
+| +Filter             |  7 | s:Speedrun                                                                                           |        3711181 | 3711181 | 7422362 |                |                        |           |             |                     |
+| |                   +----+------------------------------------------------------------------------------------------------------+----------------+---------+---------+----------------+                        |           |             |                     |
+| +Expand(All)        |  8 | (c)<-[:IN_CATEGORY]-(s)                                                                              |        3711181 | 3711181 | 3711181 |                |                        |           |             |                     |
+| |                   +----+------------------------------------------------------------------------------------------------------+----------------+---------+---------+----------------+                        |           |             |                     |
+| +NodeByLabelScan    |  9 | c:Category                                                                                           |         107928 |  107928 |  107929 |            376 |          7365495/81590 |  3424.683 | c ASC       | Fused in Pipeline 0 |
++---------------------+----+------------------------------------------------------------------------------------------------------+----------------+---------+---------+----------------+------------------------+-----------+-------------+---------------------+
+
+Total database accesses: 33508678, total allocated memory: 710136
