@@ -5,7 +5,7 @@ Componenti: [Rosa Passaro, IE22700227, Omar Silano IE22700120, Antonio Vitale IE
 
 | ID  | Operazione                                                                                                                                                                                                                                                                                                                                                                                    | Tipo (R/W) | Frequenza stimata | Campi di filtro/ordinamento                                                                                      | Motivazione della stima (1 riga)                                                                                                                                                |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OP1 | Recupera le 10 speedrun più veloci completate al 100% per un gioco e una categoria.                                                                                                                                                                                                                                                                                                           | R          | A                 | `Game.igdb_id`, `Category.category_id`, `Speedrun.primary_time_s` (ordinamento crescente), completamento al 100% | È una funzionalità centrale della pagina di un gioco, consultata frequentemente dagli utenti per visualizzare le migliori prestazioni.                                          |
+| OP1 | Recupera le 10 speedrun più veloci completate ad any% per un gioco e una categoria.                                                                                                                                                                                                                                                                                                           | R          | A                 | `Game.igdb_id`, `Category.category_id`, `Speedrun.primary_time_s` (ordinamento crescente), completamento ad any% | È una funzionalità centrale della pagina di un gioco, consultata frequentemente dagli utenti per visualizzare le migliori prestazioni.                                          |
 | OP2 | Calcola numero di run, tempo migliore e tempo medio per gioco e categoria, confrontandoli con le metriche del gioco.                                                                                                                                                                                                                                                                          | R          | B                 | `Game.igdb_id`, `Category.category_id`; aggregazioni su `Speedrun.primary_time_s`                                | È un'analisi aggregata che richiede l'elaborazione delle run e l'integrazione con le metriche del catalogo, presumibilmente eseguita occasionalmente.                           |
 | OP3 | Dato un giocatore, trovare altri giocatori che competono negli stessi giochi e nelle stesse categorie, confrontando i rispettivi tempi e individuando i rivali più competitvi.                                                                                                                                                                                                                | R          | M                 | `Speedrunner.player_id`, `Game.igdb_id`, `Category.category_id`, `Speedrun.primary_time_s`                       | È una funzionalità esplorativa che permette ai giocatori di confrontare le proprie prestazioni con quelle degli altri utenti e individuare potenziali rivali.                   |
 | OP4 | Individuare giochi simili e confrontarne le metriche: dato un gioco di riferimento, individuare altri giochi che condividono uno o più elementi tra generi, sviluppatori, franchise e temi, sfruttando gli attraversamenti delle relazioni nel grafo. Per i giochi individuati, confrontare le metriche di qualità e popolarità provenienti da Metacritic, OpenCritic, Steam e HowLongToBeat. | R          | B                 | `Game.igdb_id`, relazioni con `Genre`, `Developer`, `Franchise` e `Theme`; metriche di qualità e popolarità      | È un'operazione esplorativa che richiede l'attraversamento di diverse relazioni e il confronto delle metriche dei giochi individuati, presumibilmente eseguita occasionalmente. |
@@ -19,7 +19,7 @@ Componenti: [Rosa Passaro, IE22700227, Omar Silano IE22700120, Antonio Vitale IE
 	
 **2. NODO SPEEDRUN**
     **Scelta:** Nodo con label `Speedrun`, identificato univocamente da  `run_id`.  Le proprieà riguardano esclusivamente la singola run e come relazioni sono state utlizzate quelel verse il giocatore, la categoria e la piattaforma di gioco.
-    **Alternativa Scartata**: Incorporare anche le relazioni avrebe reso il diagramma meno leggibile e soprattutto non si sfrutterebbero i vantaggi di Neo4j.
+    **Alternativa Scartata**: Incorporare anche le relazioni avrebbe reso il diagramma meno leggibile e soprattutto non si sfrutterebbero i vantaggi di Neo4j.
 	**Operazioni che motivano la scelta:** OP1, OP2, OP3.
 	 **Rischio al crescere dei dati**
 	 
@@ -165,13 +165,59 @@ Cosa garantiva $jsonSchema e ora non è più garantito, e come lo si compensa:
 
 | Indice | OP che lo usano | Neo4j Operatore prima → dopo | db hits prima → dopo | ms prima → dopo | File PROFILE |
 |--------|-----------------|------------------------------|----------------------|-----------------|--------------|
-| | | | | | |
+| `category_name_idx` su `Category(name)` *(testato e scartato)* | OP1 | `NodeUniqueIndexSeek` su `Game(igdb_id)` + `Filter` su `Category(name)` → invariato (`NodeUniqueIndexSeek` su `Game(igdb_id)` + `Filter`) | `8056` → `8056` | `9,36 ms` → `9,36 ms` | `profile/OP1_before_indexes.txt`, `profile/OP1_after_index.txt` |
+
+
+Per **OP1** è stato testato un indice su `Category(name)` motivato dal filtro `c.name = "Any%"`. Confrontando i piani `PROFILE` prima e dopo la creazione dell'indice, il Query Planner continua a selezionare come unico punto di ingresso il vincolo univoco `game_igdb_id_unique`, lasciando invariati sia i **8.056 db hits** sia il tempo di esecuzione (**9,36 ms**). Poiché in Neo4j gli indici accelerano solo la ricerca dei nodi iniziali e non gli attraversamenti locali, l'indice `category_name_idx` è stato rimosso.
 
 ## 5. Query in Cypher
 
 | OP | File MongoDB | File Cypher | Più semplice da scrivere e perché (1 riga) |
 |----|--------------|-------------|--------------------------------------------|
-| | | | |
+| OP1 | `homework1/queries/op1_query.js` | `homework2/queries/op1_query.cypher` | **MongoDB**, perché legge con una `findOne` un array `top_runs` già pre-ordinato, mentre Cypher deve attraversare tre relazioni, ordinare dinamicamente le run e riaggregarle. |
+
+
+
+**OP1 — Top 10 speedrun per gioco e categoria**
+
+*MongoDB (`homework1/queries/op1_query.js`):*
+```javascript
+db.leaderboards.findOne(
+  { igdb_id: 19565, category_name: "Any%" },
+  {
+    _id: 0,
+    igdb_id: 1,
+    game_title: 1,
+    category_id: 1,
+    category_name: 1,
+    top_runs: { $slice: 10 }
+  }
+);
+```
+
+*Cypher (`homework2/queries/op1_query.cypher`):*
+```cypher
+MATCH (g:Game {igdb_id: 19565})-[:HAS_SPEEDRUN]->(s:Speedrun)-[:IN_CATEGORY]->(c:Category {name: "Any%"})
+OPTIONAL MATCH (s)-[:PERFORMED_BY]->(p:Speedrunner)
+OPTIONAL MATCH (s)-[:ON_PLATFORM]->(pl:Platform)
+WITH g, c, s, p, pl
+ORDER BY s.primary_time_s ASC
+LIMIT 10
+RETURN
+  g.igdb_id AS igdb_id,
+  g.title AS game_title,
+  c.category_id AS category_id,
+  c.name AS category_name,
+  collect({
+    run_id: s.run_id,
+    player_id: p.player_id,
+    primary_time_s: s.primary_time_s,
+    date: s.date,
+    video_url: s.video_url,
+    platform: pl.canonical_name,
+    emulated: s.emulated
+  }) AS top_runs;
+```
 
 ## 6. Analisi comparativa (max 600 parole)
 
