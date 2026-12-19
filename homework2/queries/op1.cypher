@@ -1,4 +1,3 @@
-```cypher
 // Top 10 speedrun categoria "Any%" per Marvel's Spider-Man (igdb_id: 19565)
 
 MATCH (g:Game {igdb_id: 19565})-[:HAS_SPEEDRUN]->(s:Speedrun)-[:IN_CATEGORY]->(c:Category {name: "Any%"})
@@ -21,4 +20,4 @@ RETURN
     platform: pl.canonical_name,
     emulated: s.emulated
   }) AS top_runs;
-```
+
