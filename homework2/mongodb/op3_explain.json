@@ -1,0 +1,831 @@
+{
+  "explainVersion": "1",
+  "stages": [
+    {
+      "$cursor": {
+        "queryPlanner": {
+          "namespace": "ninjaDB.speedruns",
+          "indexFilterSet": false,
+          "parsedQuery": {
+            "$and": [
+              {
+                "player_id": {
+                  "$eq": "xko2g798"
+                }
+              },
+              {
+                "igdb_id": {
+                  "$gt": {
+                    "$numberInt": "0"
+                  }
+                }
+              },
+              {
+                "primary_time_s": {
+                  "$gt": {
+                    "$numberInt": "0"
+                  }
+                }
+              }
+            ]
+          },
+          "queryHash": "0D27CF93",
+          "planCacheKey": "67056E4E",
+          "optimizationTimeMillis": {
+            "$numberInt": "0"
+          },
+          "maxIndexedOrSolutionsReached": false,
+          "maxIndexedAndSolutionsReached": false,
+          "maxScansToExplodeReached": false,
+          "winningPlan": {
+            "stage": "PROJECTION_SIMPLE",
+            "transformBy": {
+              "category_id": {
+                "$numberInt": "1"
+              },
+              "category_name": {
+                "$numberInt": "1"
+              },
+              "igdb_id": {
+                "$numberInt": "1"
+              },
+              "primary_time_s": {
+                "$numberInt": "1"
+              },
+              "_id": {
+                "$numberInt": "0"
+              }
+            },
+            "inputStage": {
+              "stage": "FETCH",
+              "filter": {
+                "player_id": {
+                  "$eq": "xko2g798"
+                }
+              },
+              "inputStage": {
+                "stage": "IXSCAN",
+                "keyPattern": {
+                  "igdb_id": {
+                    "$numberInt": "1"
+                  },
+                  "platform_id": {
+                    "$numberInt": "1"
+                  },
+                  "category_id": {
+                    "$numberInt": "1"
+                  },
+                  "emulated": {
+                    "$numberInt": "1"
+                  },
+                  "primary_time_s": {
+                    "$numberInt": "1"
+                  }
+                },
+                "indexName": "idx_speedrun_emulations",
+                "isMultiKey": false,
+                "multiKeyPaths": {
+                  "igdb_id": [],
+                  "platform_id": [],
+                  "category_id": [],
+                  "emulated": [],
+                  "primary_time_s": []
+                },
+                "isUnique": false,
+                "isSparse": false,
+                "isPartial": false,
+                "indexVersion": {
+                  "$numberInt": "2"
+                },
+                "direction": "forward",
+                "indexBounds": {
+                  "igdb_id": [
+                    "(0, inf.0]"
+                  ],
+                  "platform_id": [
+                    "[MinKey, MaxKey]"
+                  ],
+                  "category_id": [
+                    "[MinKey, MaxKey]"
+                  ],
+                  "emulated": [
+                    "[MinKey, MaxKey]"
+                  ],
+                  "primary_time_s": [
+                    "(0, inf.0]"
+                  ]
+                }
+              }
+            }
+          },
+          "rejectedPlans": []
+        },
+        "executionStats": {
+          "executionSuccess": true,
+          "nReturned": {
+            "$numberInt": "16839"
+          },
+          "executionTimeMillis": {
+            "$numberInt": "9042"
+          },
+          "totalKeysExamined": {
+            "$numberInt": "3711182"
+          },
+          "totalDocsExamined": {
+            "$numberInt": "3711182"
+          },
+          "executionStages": {
+            "stage": "PROJECTION_SIMPLE",
+            "nReturned": {
+              "$numberInt": "16839"
+            },
+            "executionTimeMillisEstimate": {
+              "$numberInt": "1598"
+            },
+            "works": {
+              "$numberInt": "3711183"
+            },
+            "advanced": {
+              "$numberInt": "16839"
+            },
+            "needTime": {
+              "$numberInt": "3694343"
+            },
+            "needYield": {
+              "$numberInt": "0"
+            },
+            "saveState": {
+              "$numberInt": "3712"
+            },
+            "restoreState": {
+              "$numberInt": "3712"
+            },
+            "isEOF": {
+              "$numberInt": "1"
+            },
+            "transformBy": {
+              "category_id": {
+                "$numberInt": "1"
+              },
+              "category_name": {
+                "$numberInt": "1"
+              },
+              "igdb_id": {
+                "$numberInt": "1"
+              },
+              "primary_time_s": {
+                "$numberInt": "1"
+              },
+              "_id": {
+                "$numberInt": "0"
+              }
+            },
+            "inputStage": {
+              "stage": "FETCH",
+              "filter": {
+                "player_id": {
+                  "$eq": "xko2g798"
+                }
+              },
+              "nReturned": {
+                "$numberInt": "16839"
+              },
+              "executionTimeMillisEstimate": {
+                "$numberInt": "1592"
+              },
+              "works": {
+                "$numberInt": "3711183"
+              },
+              "advanced": {
+                "$numberInt": "16839"
+              },
+              "needTime": {
+                "$numberInt": "3694343"
+              },
+              "needYield": {
+                "$numberInt": "0"
+              },
+              "saveState": {
+                "$numberInt": "3712"
+              },
+              "restoreState": {
+                "$numberInt": "3712"
+              },
+              "isEOF": {
+                "$numberInt": "1"
+              },
+              "docsExamined": {
+                "$numberInt": "3711182"
+              },
+              "alreadyHasObj": {
+                "$numberInt": "0"
+              },
+              "inputStage": {
+                "stage": "IXSCAN",
+                "nReturned": {
+                  "$numberInt": "3711182"
+                },
+                "executionTimeMillisEstimate": {
+                  "$numberInt": "772"
+                },
+                "works": {
+                  "$numberInt": "3711183"
+                },
+                "advanced": {
+                  "$numberInt": "3711182"
+                },
+                "needTime": {
+                  "$numberInt": "0"
+                },
+                "needYield": {
+                  "$numberInt": "0"
+                },
+                "saveState": {
+                  "$numberInt": "3712"
+                },
+                "restoreState": {
+                  "$numberInt": "3712"
+                },
+                "isEOF": {
+                  "$numberInt": "1"
+                },
+                "keyPattern": {
+                  "igdb_id": {
+                    "$numberInt": "1"
+                  },
+                  "platform_id": {
+                    "$numberInt": "1"
+                  },
+                  "category_id": {
+                    "$numberInt": "1"
+                  },
+                  "emulated": {
+                    "$numberInt": "1"
+                  },
+                  "primary_time_s": {
+                    "$numberInt": "1"
+                  }
+                },
+                "indexName": "idx_speedrun_emulations",
+                "isMultiKey": false,
+                "multiKeyPaths": {
+                  "igdb_id": [],
+                  "platform_id": [],
+                  "category_id": [],
+                  "emulated": [],
+                  "primary_time_s": []
+                },
+                "isUnique": false,
+                "isSparse": false,
+                "isPartial": false,
+                "indexVersion": {
+                  "$numberInt": "2"
+                },
+                "direction": "forward",
+                "indexBounds": {
+                  "igdb_id": [
+                    "(0, inf.0]"
+                  ],
+                  "platform_id": [
+                    "[MinKey, MaxKey]"
+                  ],
+                  "category_id": [
+                    "[MinKey, MaxKey]"
+                  ],
+                  "emulated": [
+                    "[MinKey, MaxKey]"
+                  ],
+                  "primary_time_s": [
+                    "(0, inf.0]"
+                  ]
+                },
+                "keysExamined": {
+                  "$numberInt": "3711182"
+                },
+                "seeks": {
+                  "$numberInt": "1"
+                },
+                "dupsTested": {
+                  "$numberInt": "0"
+                },
+                "dupsDropped": {
+                  "$numberInt": "0"
+                }
+              }
+            }
+          }
+        }
+      },
+      "nReturned": {
+        "$numberLong": "16839"
+      },
+      "executionTimeMillisEstimate": {
+        "$numberLong": "8896"
+      }
+    },
+    {
+      "$group": {
+        "_id": {
+          "igdb_id": "$igdb_id",
+          "category_id": "$category_id"
+        },
+        "category_name": {
+          "$first": "$category_name"
+        },
+        "x_runs": {
+          "$sum": {
+            "$const": {
+              "$numberInt": "1"
+            }
+          }
+        },
+        "x_best_time": {
+          "$min": "$primary_time_s"
+        }
+      },
+      "maxAccumulatorMemoryUsageBytes": {
+        "category_name": {
+          "$numberLong": "247477"
+        },
+        "x_runs": {
+          "$numberLong": "302400"
+        },
+        "x_best_time": {
+          "$numberLong": "226800"
+        }
+      },
+      "totalOutputDataSizeBytes": {
+        "$numberLong": "1765777"
+      },
+      "usedDisk": false,
+      "spills": {
+        "$numberLong": "0"
+      },
+      "spilledDataStorageSize": {
+        "$numberLong": "0"
+      },
+      "numBytesSpilledEstimate": {
+        "$numberLong": "0"
+      },
+      "spilledRecords": {
+        "$numberLong": "0"
+      },
+      "nReturned": {
+        "$numberLong": "3150"
+      },
+      "executionTimeMillisEstimate": {
+        "$numberLong": "8909"
+      }
+    },
+    {
+      "$sort": {
+        "sortKey": {
+          "x_runs": {
+            "$numberInt": "-1"
+          },
+          "_id.igdb_id": {
+            "$numberInt": "1"
+          },
+          "_id.category_id": {
+            "$numberInt": "1"
+          }
+        },
+        "limit": {
+          "$numberLong": "20"
+        }
+      },
+      "totalDataSizeSortedBytesEstimate": {
+        "$numberLong": "13064"
+      },
+      "usedDisk": false,
+      "spills": {
+        "$numberLong": "0"
+      },
+      "spilledDataStorageSize": {
+        "$numberLong": "0"
+      },
+      "nReturned": {
+        "$numberLong": "20"
+      },
+      "executionTimeMillisEstimate": {
+        "$numberLong": "8909"
+      }
+    },
+    {
+      "$lookup": {
+        "from": "speedruns",
+        "as": "rival",
+        "let": {
+          "game_id": "$_id.igdb_id",
+          "category_id": "$_id.category_id",
+          "x_time": "$x_best_time"
+        },
+        "pipeline": [
+          {
+            "$match": {
+              "$expr": {
+                "$and": [
+                  {
+                    "$eq": [
+                      "$igdb_id",
+                      "$$game_id"
+                    ]
+                  },
+                  {
+                    "$eq": [
+                      "$category_id",
+                      "$$category_id"
+                    ]
+                  }
+                ]
+              },
+              "primary_time_s": {
+                "$gt": {
+                  "$numberInt": "0"
+                }
+              },
+              "player_id": {
+                "$type": "string",
+                "$nin": [
+                  "xko2g798",
+                  "guest"
+                ]
+              }
+            }
+          },
+          {
+            "$group": {
+              "_id": "$player_id",
+              "rival_best_time": {
+                "$min": "$primary_time_s"
+              }
+            }
+          },
+          {
+            "$set": {
+              "difference": {
+                "$abs": {
+                  "$subtract": [
+                    "$rival_best_time",
+                    "$$x_time"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "$sort": {
+              "difference": {
+                "$numberInt": "1"
+              },
+              "_id": {
+                "$numberInt": "1"
+              }
+            }
+          },
+          {
+            "$limit": {
+              "$numberInt": "1"
+            }
+          }
+        ],
+        "unwinding": {
+          "preserveNullAndEmptyArrays": false
+        }
+      },
+      "totalDocsExamined": {
+        "$numberLong": "25035"
+      },
+      "totalKeysExamined": {
+        "$numberLong": "25181"
+      },
+      "collectionScans": {
+        "$numberLong": "0"
+      },
+      "indexesUsed": [
+        "idx_speedrun_emulations"
+      ],
+      "nReturned": {
+        "$numberLong": "20"
+      },
+      "executionTimeMillisEstimate": {
+        "$numberLong": "9015"
+      }
+    },
+    {
+      "$lookup": {
+        "from": "games",
+        "as": "game",
+        "localField": "_id.igdb_id",
+        "foreignField": "_id",
+        "let": {},
+        "pipeline": [
+          {
+            "$project": {
+              "_id": {
+                "$numberInt": "0"
+              },
+              "name": "$igdb.name"
+            }
+          }
+        ],
+        "unwinding": {
+          "preserveNullAndEmptyArrays": false
+        }
+      },
+      "totalDocsExamined": {
+        "$numberLong": "20"
+      },
+      "totalKeysExamined": {
+        "$numberLong": "20"
+      },
+      "collectionScans": {
+        "$numberLong": "0"
+      },
+      "indexesUsed": [
+        "_id_"
+      ],
+      "nReturned": {
+        "$numberLong": "20"
+      },
+      "executionTimeMillisEstimate": {
+        "$numberLong": "9041"
+      }
+    },
+    {
+      "$project": {
+        "category_name": true,
+        "x_runs": true,
+        "x_best_time": true,
+        "igdb_id": "$_id.igdb_id",
+        "game_name": "$game.name",
+        "category_id": "$_id.category_id",
+        "rival_id": "$rival._id",
+        "rival_best_time": "$rival.rival_best_time",
+        "time_difference": "$rival.difference",
+        "_id": false
+      },
+      "nReturned": {
+        "$numberLong": "20"
+      },
+      "executionTimeMillisEstimate": {
+        "$numberLong": "9041"
+      }
+    },
+    {
+      "$sort": {
+        "sortKey": {
+          "time_difference": {
+            "$numberInt": "1"
+          }
+        }
+      },
+      "totalDataSizeSortedBytesEstimate": {
+        "$numberLong": "12804"
+      },
+      "usedDisk": false,
+      "spills": {
+        "$numberLong": "0"
+      },
+      "spilledDataStorageSize": {
+        "$numberLong": "0"
+      },
+      "nReturned": {
+        "$numberLong": "20"
+      },
+      "executionTimeMillisEstimate": {
+        "$numberLong": "9041"
+      }
+    }
+  ],
+  "serverInfo": {
+    "host": "omar-silano-ThinkPad-T14s-Gen-1",
+    "port": {
+      "$numberInt": "27017"
+    },
+    "version": "7.0.48",
+    "gitVersion": "6937736f0539a5d4c8edb2970255b9369cb385a5"
+  },
+  "serverParameters": {
+    "internalQueryFacetBufferSizeBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalQueryFacetMaxOutputDocSizeBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalDocumentSourceGroupMaxMemoryBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalQueryMaxBlockingSortMemoryUsageBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalQueryProhibitBlockingMergeOnMongoS": {
+      "$numberInt": "0"
+    },
+    "internalQueryMaxAddToSetBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalQueryFrameworkControl": "forceClassicEngine"
+  },
+  "command": {
+    "aggregate": "speedruns",
+    "pipeline": [
+      {
+        "$match": {
+          "player_id": "xko2g798",
+          "igdb_id": {
+            "$gt": {
+              "$numberInt": "0"
+            }
+          },
+          "primary_time_s": {
+            "$gt": {
+              "$numberInt": "0"
+            }
+          }
+        }
+      },
+      {
+        "$group": {
+          "_id": {
+            "igdb_id": "$igdb_id",
+            "category_id": "$category_id"
+          },
+          "category_name": {
+            "$first": "$category_name"
+          },
+          "x_runs": {
+            "$sum": {
+              "$numberInt": "1"
+            }
+          },
+          "x_best_time": {
+            "$min": "$primary_time_s"
+          }
+        }
+      },
+      {
+        "$sort": {
+          "x_runs": {
+            "$numberInt": "-1"
+          },
+          "_id.igdb_id": {
+            "$numberInt": "1"
+          },
+          "_id.category_id": {
+            "$numberInt": "1"
+          }
+        }
+      },
+      {
+        "$limit": {
+          "$numberInt": "20"
+        }
+      },
+      {
+        "$lookup": {
+          "from": "speedruns",
+          "let": {
+            "game_id": "$_id.igdb_id",
+            "category_id": "$_id.category_id",
+            "x_time": "$x_best_time"
+          },
+          "pipeline": [
+            {
+              "$match": {
+                "$expr": {
+                  "$and": [
+                    {
+                      "$eq": [
+                        "$igdb_id",
+                        "$$game_id"
+                      ]
+                    },
+                    {
+                      "$eq": [
+                        "$category_id",
+                        "$$category_id"
+                      ]
+                    }
+                  ]
+                },
+                "primary_time_s": {
+                  "$gt": {
+                    "$numberInt": "0"
+                  }
+                },
+                "player_id": {
+                  "$type": "string",
+                  "$nin": [
+                    "xko2g798",
+                    "guest"
+                  ]
+                }
+              }
+            },
+            {
+              "$group": {
+                "_id": "$player_id",
+                "rival_best_time": {
+                  "$min": "$primary_time_s"
+                }
+              }
+            },
+            {
+              "$set": {
+                "difference": {
+                  "$abs": {
+                    "$subtract": [
+                      "$rival_best_time",
+                      "$$x_time"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "$sort": {
+                "difference": {
+                  "$numberInt": "1"
+                },
+                "_id": {
+                  "$numberInt": "1"
+                }
+              }
+            },
+            {
+              "$limit": {
+                "$numberInt": "1"
+              }
+            }
+          ],
+          "as": "rival"
+        }
+      },
+      {
+        "$unwind": "$rival"
+      },
+      {
+        "$lookup": {
+          "from": "games",
+          "localField": "_id.igdb_id",
+          "foreignField": "_id",
+          "pipeline": [
+            {
+              "$project": {
+                "_id": {
+                  "$numberInt": "0"
+                },
+                "name": "$igdb.name"
+              }
+            }
+          ],
+          "as": "game"
+        }
+      },
+      {
+        "$unwind": "$game"
+      },
+      {
+        "$project": {
+          "_id": {
+            "$numberInt": "0"
+          },
+          "igdb_id": "$_id.igdb_id",
+          "game_name": "$game.name",
+          "category_id": "$_id.category_id",
+          "category_name": {
+            "$numberInt": "1"
+          },
+          "x_runs": {
+            "$numberInt": "1"
+          },
+          "x_best_time": {
+            "$numberInt": "1"
+          },
+          "rival_id": "$rival._id",
+          "rival_best_time": "$rival.rival_best_time",
+          "time_difference": "$rival.difference"
+        }
+      },
+      {
+        "$sort": {
+          "time_difference": {
+            "$numberInt": "1"
+          }
+        }
+      }
+    ],
+    "cursor": {},
+    "$db": "ninjaDB"
+  },
+  "ok": {
+    "$numberInt": "1"
+  }
+}
