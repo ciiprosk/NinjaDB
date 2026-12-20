@@ -1,0 +1,42 @@
+// Individuare il percorso minimo tra il giocatore X (xko2g798)
+// e un rivale individuato tramite OP3 (1xy3wpwj).
+PROFILE
+MATCH (a:Speedrunner {player_id: 'xko2g798'}),
+      (b:Speedrunner {player_id: '1xy3wpwj'})
+
+MATCH p = shortestPath(
+    (a)-[:PERFORMED_BY|HAS_SPEEDRUN*1..8]-(b)
+)
+
+RETURN
+    a.player_id AS player_id,
+    b.player_id AS rival_id,
+    p AS shortest_path,
+    length(p) AS hops;
+
+Cypher 25
+
+Planner COST
+
+Runtime PIPELINED
+
+Runtime version 2026.11.0
+
+Batch size 128
+
++---------------------+----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-----------+---------------------+
+| Operator            | Id | Details                                                                                              | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Time (ms) | Pipeline            |
++---------------------+----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-----------+---------------------+
+| +ProduceResults     |  0 | player_id, rival_id, shortest_path, hops                                                             |              1 |    1 |      30 |              0 |                        |           |                     |
+| |                   +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+                        |           |                     |
+| +Projection         |  1 | cache[a.player_id] AS player_id, cache[b.player_id] AS rival_id, p AS shortest_path,                 |              1 |    1 |       0 |                |                        |           |                     |
+| |                   |    | length(p) AS hops                                                                                    |                |      |         |                |                        |           |                     |
+| |                   +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+                        |           |                     |
+| +ShortestPath       |  2 | p = (a)-[anon_0:PERFORMED_BY|HAS_SPEEDRUN*..8]-(b)                                                   |              1 |    1 |   40797 |        1737664 |                        |           |                     |
+| |                   +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+                        |           |                     |
+| +MultiNodeIndexSeek |  3 | UNIQUE a:Speedrunner(player_id) WHERE player_id = $autostring_0, cache[a.player_id], cache[b.player_ |              1 |    0 |       0 |            248 |                 5961/4 |    45.822 | Fused in Pipeline 0 |
+|                     |    | id], UNIQUE b:Speedrunner(player_id) WHERE player_id = $autostring_1, cache[a.player_id], cache[b.pl |                |      |         |                |                        |           |                     |
+|                     |    | ayer_id]                                                                                             |                |      |         |                |                        |           |                     |
++---------------------+----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-----------+---------------------+
+
+Total database accesses: 40827, total allocated memory: 1737856
