@@ -3,12 +3,12 @@ Componenti: [Rosa Passaro, IE22700227, Omar Silano IE22700120, Antonio Vitale IE
 
 ## 1. Workload esteso
 
-| ID  | Operazione                                                                                                                                                                     | Tipo (R/W) | Frequenza stimata | Campi di filtro/ordinamento                                                                                                                                                                               | Motivazione della stima (1 riga)                                                                                                                                                |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OP1 | Recupera le 10 speedrun più veloci completate ad any% per un gioco e una categoria.                                                                                            | R          | A                 | `Game.igdb_id`, `Category.name` (categoria Any%), `Speedrun.primary_time_s` (ordinamento crescente).                                                                                                      | È una funzionalità centrale della pagina di un gioco, consultata frequentemente dagli utenti per visualizzare le migliori prestazioni.                                          |
-| OP2 | Calcola numero di run, tempo migliore e tempo medio per gioco e categoria, confrontandoli con le metriche del gioco.                                                           | R          | B                 | `Speedrun.igdb_id`, `Speedrun.category_id` (raggruppamento); `Speedrun.primary_time_s` (filtro e aggregazioni); `n_runs` (ordinamento decrescente).                                                       | È un'analisi aggregata che richiede l'elaborazione delle run e l'integrazione con le metriche del catalogo, presumibilmente eseguita occasionalmente.                           |
-| OP3 | Dato un giocatore, trovare altri giocatori che competono negli stessi giochi e nelle stesse categorie, confrontando i rispettivi tempi e individuando i rivali più competitvi. | R          | M                 | `Speedrunner.player_id` (giocatore di riferimento); `Speedrun.primary_time_s` (filtro e confronto); `Game.igdb_id` e `Category.category_id` (raggruppamento); `x_runs` e `time_difference` (ordinamento). | È una funzionalità esplorativa che permette ai giocatori di confrontare le proprie prestazioni con quelle degli altri utenti e individuare potenziali rivali.                   |
-| OP4 | Dato un gioco, individuare i giochi più simili sulla base degli elementi che hanno in comune.                                                                                  | R          | B                 | `Game.igdb_id`, relazioni con `Genre`, `Developer`, `Franchise` e `Theme`; metriche di qualità e popolarità                                                                                               | È un'operazione esplorativa che richiede l'attraversamento di diverse relazioni e il confronto delle metriche dei giochi individuati, presumibilmente eseguita occasionalmente. |
+| ID  | Operazione                                                                                                                                                                     | Tipo (R/W) | Frequenza stimata | Campi di filtro/ordinamento                                                                                                                                                                               | Motivazione della stima (1 riga)                                                                                                                              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OP1 | Recupera le 10 speedrun più veloci completate ad any% per un gioco e una categoria.                                                                                            | R          | A                 | `Game.igdb_id`, `Category.name` (categoria Any%), `Speedrun.primary_time_s` (ordinamento crescente).                                                                                                      | È una funzionalità centrale della pagina di un gioco, consultata frequentemente dagli utenti per visualizzare le migliori prestazioni.                        |
+| OP2 | Calcola numero di run, tempo migliore e tempo medio per gioco e categoria, confrontandoli con le metriche del gioco.                                                           | R          | B                 | `Speedrun.igdb_id`, `Speedrun.category_id` (raggruppamento); `Speedrun.primary_time_s` (filtro e aggregazioni); `n_runs` (ordinamento decrescente).                                                       | È un'analisi aggregata che richiede l'elaborazione delle run e l'integrazione con le metriche del catalogo, presumibilmente eseguita occasionalmente.         |
+| OP3 | Dato un giocatore, trovare altri giocatori che competono negli stessi giochi e nelle stesse categorie, confrontando i rispettivi tempi e individuando i rivali più competitvi. | R          | M                 | `Speedrunner.player_id` (giocatore di riferimento); `Speedrun.primary_time_s` (filtro e confronto); `Game.igdb_id` e `Category.category_id` (raggruppamento); `x_runs` e `time_difference` (ordinamento). | È una funzionalità esplorativa che permette ai giocatori di confrontare le proprie prestazioni con quelle degli altri utenti e individuare potenziali rivali. |
+| OP4 | <br>Dato un gioco, individuare i 20 giochi più simili sulla base dei generi e dei temi condivisi e confrontarne le metriche di qualità e popolarità.                           | R          | B                 | <br>`Game.title`; relazioni `HAS_GENRE` e `HAS_THEME`; metriche Metacritic, OpenCritic, Steam e HLTB.<br>                                                                                                 | <br>È un'operazione esplorativa che individua giochi con caratteristiche condivise e ne confronta le metriche, presumibilmente eseguita occasionalmente.<br>  |
 
 ## 2. Modellazione a grafo (max 120 parole per elemento)
 **1.NODO GAME**
@@ -44,19 +44,16 @@ Componenti: [Rosa Passaro, IE22700227, Omar Silano IE22700120, Antonio Vitale IE
 **6. NODO DEVELOPER**
 	**Scelta:** Nodo con label `Developer`, identificato univocamente tramite `company_id`. Il nome dell'azienda è memorizzato come proprietà. I giochi sono collegati agli sviluppatori tramite `DEVELOPED_BY`.
 	**Alternativa scartata:** Conservare gli sviluppatori come array di stringhe nei giochi, soluzione che può generare ambiguità in presenza di aziende con nomi uguali e rende meno immediati i confronti tra giochi dello stesso sviluppatore.
-	**Operazioni che motivano la scelta:** OP4, che prevede l'individuazione di giochi simili anche attraverso gli sviluppatori.
 	**Rischio al crescere dei dati:** Gli sviluppatori molto prolifici possono essere collegati a numerosi giochi, aumentando il numero di relazioni da attraversare.
 	
 **7. NODO FRANCHISE**
 	**Scelta:** Nodo con label `Franchise`, identificato tramite il nome. Rappresenta una saga o un universo videoludico condiviso da più giochi. Il collegamento con Game è realizzato tramite `BELONGS_TO_FRANCHISE`.
 	**Alternativa scartata:** Mantenere i franchise come array di stringhe nel documento Game, rendendo meno immediato individuare e confrontare tutti i giochi appartenenti alla stessa saga.
-	**Operazioni che motivano la scelta:** OP4, che sfrutta le associazioni tra giochi e franchise per individuare titoli simili.
 	**Rischio al crescere dei dati:** I franchise molto estesi possono essere collegati a numerosi giochi. Anche alcuni nodi Game possono avere molte relazioni di questo tipo, come osservato nel database.
 	
 **8. NODO COLLECTION**
 	**Scelta:** Nodo con label `Collection`, identificato tramite il nome. Rappresenta un insieme di giochi raggruppati in una collezione ed è collegato ai giochi tramite `BELONGS_TO_COLLECTION`.
 	**Alternativa scartata:** Conservare le collezioni come array di stringhe all'interno di Game, duplicando i nomi e rendendo meno diretti i raggruppamenti tra titoli appartenenti alla stessa collezione.
-	**Operazioni che motivano la scelta:** OP4, per individuare e confrontare giochi appartenenti a raggruppamenti comuni.
 	**Rischio al crescere dei dati:** Una collezione molto ampia può essere collegata a numerosi giochi, aumentando il numero di relazioni da attraversare.
 	
 **9. NODO GENRE**
@@ -158,40 +155,87 @@ Durante la migrazione sono state effettuate alcune trasformazioni per adattare i
 
 ## 4. Vincoli e indici
 Durante la fase di importazione sono stati definiti 10 vincoli di unicità, uno per ciascuna label del modello. Ogni vincolo garantisce che la proprietà identificativa scelta non assuma valori duplicati tra i nodi della stessa label. In particolare, sono stati utilizzati identificativi provenienti dalle fonti originali, come `igdb_id`, `company_id`, `run_id` e `player_id`, oppure nomi normalizzati per entità come `Genre`, `Theme`, `Franchise` e `Collection`. Per `Platform` è stato utilizzato `canonical_name`. Questi vincoli permettono di mantenere l'identità delle entità ed evitare la creazione di nodi duplicati durante le successive importazioni.
+Oltre ai vincoli di unicità, Neo4j ha creato i relativi indici RANGE sulle proprietà identificative dei nodi. Sono quindi presenti 10 indici RANGE, associati ai rispettivi vincoli UNIQUE. Il database dispone inoltre di due indici LOOKUP, uno per i nodi e uno per le relazioni, utilizzati per velocizzare la ricerca delle entità in base alle label e ai tipi di relazione.
 
-Oltre ai vincoli di unicità, Neo4j ha creato i relativi indici RANGE sulle proprietà identificative dei nodi. Sono quindi presenti 10 indici RANGE, associati ai rispettivi vincoli UNIQUE. Il database dispone inoltre di due indici LOOKUP, uno per i nodi e uno per le relazioni, utilizzati per velocizzare la ricerca delle entità in base alle label e ai tipi di relazione. Al momento della verifica, tutti e 12 gli indici risultavano nello stato ONLINE e completamente popolati.
+| Nome indice                      | Label / tipo | Proprietà        | Tipologia      | Stato  |
+| -------------------------------- | ------------ | ---------------- | -------------- | ------ |
+| `category_category_id_unique`    | Category     | `category_id`    | RANGE (UNIQUE) | ONLINE |
+| `collection_name_unique`         | Collection   | `name`           | RANGE (UNIQUE) | ONLINE |
+| `developer_company_id_unique`    | Developer    | `company_id`     | RANGE (UNIQUE) | ONLINE |
+| `franchise_name_unique`          | Franchise    | `name`           | RANGE (UNIQUE) | ONLINE |
+| `game_igdb_id_unique`            | Game         | `igdb_id`        | RANGE (UNIQUE) | ONLINE |
+| `game_title_idx`                 | Game         | `title`          | RANGE          | ONLINE |
+| `genre_name_unique`              | Genre        | `name`           | RANGE (UNIQUE) | ONLINE |
+| `platform_canonical_name_unique` | Platform     | `canonical_name` | RANGE (UNIQUE) | ONLINE |
+| `speedrun_run_id_unique`         | Speedrun     | `run_id`         | RANGE (UNIQUE) | ONLINE |
+| `speedrunner_player_id_unique`   | Speedrunner  | `player_id`      | RANGE (UNIQUE) | ONLINE |
+| `theme_name_unique`              | Theme        | `name`           | RANGE (UNIQUE) | ONLINE |
+| `index_460996c0`                 | Nodi         | —                | LOOKUP         | ONLINE |
+| `index_1b9dcc97`                 | Relazioni    | —                | LOOKUP         | ONLINE |
+Sono presenti 10 vincoli NODE_PROPERTY_UNIQUENESS 
+- `Category.category_id`
+- `Collection.name`
+- `Developer.company_id`
+- `Franchise.name`
+- `Game.igdb_id`
+- `Genre.name`
+- `Platform.canonical_name`
+- `Speedrun.run_id`
+- `Speedrunner.player_id`
+- `Theme.name`
+### **Cosa garantiva MongoDB e cosa cambia in Neo4j**
 
-Cosa garantiva $jsonSchema e ora non è più garantito, e come lo si compensa:
+|Garanzia di `$jsonSchema`|Esempio concreto|Situazione in Neo4j|
+|---|---|---|
+|Presenza dei campi obbligatori|`games.igdb`, `reviews.score`, `speedruns.primary_time_s`|Non garantita in generale|
+|Tipi di dato|`igdb_id` intero, `primary_time_s` numerico|Non garantiti dai vincoli attuali|
+|Valori minimi e massimi|Punteggi tra 0 e 100, tempi non negativi|Non garantiti|
+|Lunghezza minima|Titolo e chiavi di join non vuoti|Non garantita|
+|Formati e pattern|Date e `join_key` normalizzati|Non garantiti|
+|Valori ammessi|`source` tra `steam`, `metacritic`, `opencritic`, `unknown`|Non garantiti|
+|Struttura degli array|`top_runs` con almeno 1 e massimo 10 elementi|Non garantita|
+|Struttura dei sotto-documenti|Presenza e tipo dei campi interni a `igdb`, `score` e `game`|Non garantita nello stesso modo|
+**Cosa è ancora garantito in Neo4j?**
 
-| Indice | OP che lo usano | Neo4j Operatore prima → dopo | db hits prima → dopo | ms prima → dopo | File PROFILE |
-|--------|-----------------|------------------------------|----------------------|-----------------|--------------|
-| `category_name_idx` su `Category(name)` *(testato e scartato)* | OP1 | `NodeUniqueIndexSeek` su `Game(igdb_id)` + `Filter` su `Category(name)` → invariato (`NodeUniqueIndexSeek` su `Game(igdb_id)` + `Filter`) | `8056` → `8056` | `9,36 ms` → `9,36 ms` | `profile/OP1_before_indexes.txt`, `profile/OP1_after_index.txt` |
+I 10 vincoli `NODE_PROPERTY_UNIQUENESS` impediscono duplicati sulle proprietà identificative dei nodi, per esempio `Game.igdb_id`, `Speedrun.run_id` e `Category.category_id`. Non sostituiscono però i controlli di tipo, intervallo o obbligatorietà dello schema MongoDB.
+## Indici usati per le operazioni
+
+| Indice                                                         | OP che lo usano | Neo4j Operatore prima → dopo                                                                                                              | db hits prima → dopo | ms prima → dopo<br>(operatore di ricerca) | File PROFILE                                                    |
+| -------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ----------------------------------------- | --------------------------------------------------------------- |
+| `category_name_idx` su `Category(name)` *(testato e scartato)* | OP1             | `NodeUniqueIndexSeek` su `Game(igdb_id)` + `Filter` su `Category(name)` → invariato (`NodeUniqueIndexSeek` su `Game(igdb_id)` + `Filter`) | `8056` → `8056`      | `9,36 ms` → `9,36 ms`                     | `profile/OP1_before_indexes.txt`, `profile/OP1_after_index.txt` |
+| `game_title_idx` su `Game(title)`                              | OP4             | `NodeByLabelScan` → `NodeIndexSeek`                                                                                                       | 1.023.037 → 249.950  | 144,231 → 0,223                           | `profile/op4_before.txt, profile/op4_after.txt`                 |
 
 
 Per **OP1** è stato testato un indice su `Category(name)` motivato dal filtro `c.name = "Any%"`. Confrontando i piani `PROFILE` prima e dopo la creazione dell'indice, il Query Planner continua a selezionare come unico punto di ingresso il vincolo univoco `game_igdb_id_unique`, lasciando invariati sia i **8.056 db hits** sia il tempo di esecuzione (**9,36 ms**). Poiché in Neo4j gli indici accelerano solo la ricerca dei nodi iniziali e non gli attraversamenti locali, l'indice `category_name_idx` è stato rimosso.
 
+Per OP4 è stato testato un indice RANGE sulla proprietà `title` del nodo `Game`, utilizzata per individuare il gioco di riferimento. Prima della sua creazione, Neo4j utilizzava un operatore `NodeByLabelScan`, che esaminava tutti i 386.544 nodi Game, seguito da un filtro sul titolo. Dopo la creazione dell'indice `game_title_idx`, il piano utilizza un `NodeIndexSeek`, che individua il nodo di riferimento con soli 2 DB Hits.
+
+I DB Hits complessivi della query sono passati da 1.023.037 a 249.950, con una riduzione di circa il 75,6%. Il tempo riportato dall'operatore di ricerca iniziale è passato da 144,231 ms a 0,223 ms; questi valori si riferiscono al singolo operatore e non al tempo totale della query. La memoria allocata è rimasta invariata, pari a 33.871.776 byte. L'indice è stato quindi mantenuto perché ha ridotto il costo della ricerca del gioco di riferimento e gli accessi complessivi al database.
 ## 5. Query in Cypher
 
-| OP  | File MongoDB                          | File Cypher                                                              | Più semplice da scrivere e perché (1 riga)                                                                                                                                                                        |
-| --- | ------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OP1 | `/homework1/queries/op1_query.js`     | `/homework2/neo4j/queries/op1.cypher`                                    | MongoDB, perché legge con una `findOne` un array `top_runs` già ordinato, mentre Cypher deve attraversare le relazioni e ordinare le run.                                                                         |
-| OP2 | `/homework1/queries/op3_aggregate.js` | `/homework2/neo4j/queries/op2.cypher`                                    | Cypher, perché permette di attraversare direttamente le relazioni e aggregare i dati tramite `WITH`, mentre MongoDB richiede una pipeline con più stage e un `$lookup` per recuperare le informazioni dei giochi. |
-| OP3 | `/homework2/mongodb/op3.js`           | `/homework2/neo4j/queries/op3.cypher` + `/homework2/queries/op3b.cypher` | Cypher, perché le relazioni tra giocatori, run, giochi e categorie sono esplicite; MongoDB richiede diversi `$lookup` e raggruppamenti.                                                                           |
-| OP4 |                                       |                                                                          |                                                                                                                                                                                                                   |
+| OP  | File MongoDB                          | File Cypher                                                              | Più semplice da scrivere e perché (1 riga)                                                                                                                                                                                                                       |
+| --- | ------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OP1 | `/homework1/queries/op1_query.js`     | `/homework2/neo4j/queries/op1.cypher`                                    | MongoDB, perché legge con una `findOne` un array `top_runs` già ordinato, mentre Cypher deve attraversare le relazioni e ordinare le run.                                                                                                                        |
+| OP2 | `/homework1/queries/op3_aggregate.js` | `/homework2/neo4j/queries/op2.cypher`                                    | Cypher, perché permette di attraversare direttamente le relazioni e aggregare i dati tramite `WITH`, mentre MongoDB richiede una pipeline con più stage e un `$lookup` per recuperare le informazioni dei giochi.                                                |
+| OP3 | `/homework2/mongodb/op3.js`           | `/homework2/neo4j/queries/op3.cypher` + `/homework2/queries/op3b.cypher` | Cypher, perché le relazioni tra giocatori, run, giochi e categorie sono esplicite; MongoDB richiede diversi `$lookup` e raggruppamenti.                                                                                                                          |
+| OP4 | `homework2/mongodb/op4.js`            | `/homework2/neo4j/queries/op4.cypher`                                    | Cypher, perché permette di confrontare direttamente i generi e i temi condivisi tramite gli attraversamenti delle relazioni e di calcolare il punteggio di similarità con aggregazioni; MongoDB richiede un `$lookup` e l'uso di `$setIntersection` sugli array. |
 
 ## 6. Analisi comparativa (max 600 parole)
+### Analisi con OP4
+#### Somiglianze
+Per OP4, entrambe le soluzioni individuano i 20 giochi più simili a un gioco di riferimento, in questo caso _Baldur's Gate II: Shadows of Amn_. La similarità viene calcolata considerando il numero di generi e temi condivisi, escludendo il gioco stesso dai risultati. Entrambe restituiscono inoltre le metriche di qualità e popolarità disponibili, provenienti da Metacritic, OpenCritic, Steam e HowLongToBeat.
+#### Differenze
+La differenza principale riguarda il modo in cui vengono rappresentate e recuperate le informazioni. In MongoDB generi e temi sono array incorporati nei documenti: la query utilizza un `$lookup` sulla stessa collezione `games` e l'operatore `$setIntersection` per individuare gli elementi condivisi. Il punteggio viene poi calcolato sommando le dimensioni degli array risultanti.
 
-### Somiglianze
-
-### Differenze
-
-### Esempi
-
-### Vantaggi e limiti
-
-### Prestazioni delle query
-
-### Un'idea diffusa smentita o ridimensionata dai nostri dati
+In Neo4j, invece, generi e temi sono rappresentati come nodi collegati ai giochi tramite le relazioni `HAS_GENRE` e `HAS_THEME`. La query raggiunge i giochi simili attraverso questi collegamenti, conta le entità condivise e somma i punteggi ottenuti per generi e temi.
+#### Esempi
+Nel caso analizzato, i risultati MongoDB mostrano giochi che condividono con il riferimento il genere `Role-playing (RPG)` e il tema `Fantasy`, ottenendo un punteggio di similarità pari a 2. La query restituisce anche le metriche disponibili per ciascun gioco, che possono variare in base alla presenza dei dati nella collezione.
+#### Vantaggi e limiti
+MongoDB permette di lavorare direttamente sugli array già presenti nei documenti, mantenendo compatta la struttura dei dati. Tuttavia, il confronto con tutti gli altri giochi tramite `$lookup` comporta una scansione estesa della collezione. Neo4j rende più naturale esprimere le relazioni tra giochi, generi e temi attraverso gli attraversamenti del grafo. D'altra parte, questi attraversamenti possono produrre numerose righe intermedie, che devono essere aggregate per calcolare la similarità.
+####  Prestazioni delle query
+L'Explain di MongoDB riporta un tempo di esecuzione di 1097 ms, con 386.544 documenti esaminati, zero chiavi di indice e un piano `COLLSCAN`. Anche la fase `$lookup` esamina 386.544 documenti e non utilizza indici. In Neo4j, l'introduzione dell'indice `game_title_idx` ha sostituito il `NodeByLabelScan` con un `NodeIndexSeek` per individuare il gioco di riferimento. I DB Hits complessivi sono diminuiti da 1.023.037 a 249.950, con una riduzione di circa il 75,6%, mentre la memoria allocata è rimasta invariata a circa 33,87 MB. Questi dati mostrano un miglioramento significativo del piano Neo4j dopo l'indicizzazione. I tempi e le metriche interne dei due sistemi, tuttavia, non sono direttamente confrontabili.
+#### Un'idea diffusa smentita o ridimensionata dai nostri dati
+I risultati ridimensionano l'idea che l'utilizzo di un database a grafo garantisca automaticamente prestazioni migliori. Neo4j ha beneficiato dell'indice sul titolo del gioco di riferimento, ma ha comunque dovuto elaborare numerose relazioni e aggregazioni. MongoDB, pur offrendo una struttura documentale adatta a rappresentare generi e temi come array, ha mostrato un costo elevato nel confronto tramite `$lookup` sull'intera collezione. Le prestazioni dipendono quindi dalla struttura dei dati, dagli indici e dal tipo di accesso richiesto.
 
 ## 7. Riflessione critica e uso dell'AI (max 250 parole)
 
