@@ -221,6 +221,29 @@ I DB Hits complessivi della query sono passati da 1.023.037 a 249.950, con una r
 | OP4 | `homework2/mongodb/op4.js`            | `/homework2/neo4j/queries/op4.cypher`                                    | Cypher, perché permette di confrontare direttamente i generi e i temi condivisi tramite gli attraversamenti delle relazioni e di calcolare il punteggio di similarità con aggregazioni; MongoDB richiede un `$lookup` e l'uso di `$setIntersection` sugli array. |
 
 ## 6. Analisi comparativa (max 600 parole)
+### Analisi con OP1
+#### Somiglianze
+Entrambi i database individuano i primi dieci speedrun della categoria Any% di _Marvel's Spider-Man_, ordinandoli per tempo crescente. I risultati coincidono: il miglior tempo è di 10.645 secondi, registrato il 17 marzo 2026 su PlayStation 5 Pro. I primi due record appartengono allo stesso giocatore e utilizzano la medesima piattaforma; tutti i dieci risultati indicano run non emulate. MongoDB restituisce inoltre il numero totale di run della categoria, pari a 137, informazione non inclusa nell'output Cypher.
+
+#### Differenze
+La differenza principale riguarda il modo in cui i risultati vengono ottenuti: MongoDB legge un documento `leaderboards` già materializzato, contenente la classifica e il totale delle run; Neo4j ricostruisce invece la classifica attraversando le relazioni tra gioco, speedrun, categoria, giocatore e piattaforma. Questo rende la query Cypher più articolata sul piano degli attraversamenti, ma esplicita le connessioni tra le entità.
+
+In Neo4j, invece, la query parte dal nodo `Game` e attraversa le relazioni `HAS_SPEEDRUN` e `IN_CATEGORY` per individuare le run del gioco e della categoria richiesti. Recupera inoltre i dati dei giocatori e delle piattaforme tramite `PERFORMED_BY` e `ON_PLATFORM`, ordina le run in base al tempo e seleziona le prime dieci.
+
+#### Esempi 
+Per _Marvel's Spider-Man_ nella categoria Any%, entrambi i database restituiscono lo stesso miglior speedrun: **10.645 secondi**, registrato il 17 marzo 2026 su PlayStation 5 Pro. La classifica dei primi dieci risultati coincide, mentre MongoDB fornisce anche il totale di 137 run disponibili nella categoria.
+#### Vantaggi e limiti
+MongoDB offre una query più semplice e diretta, grazie alla presenza di un documento leaderboard già preparato. Questa scelta riduce il lavoro necessario in fase di lettura, ma richiede di mantenere aggiornati i dati aggregati quando cambiano le speedrun.
+
+Neo4j rappresenta invece le associazioni tra giochi, run, giocatori e piattaforme in modo esplicito. La query è più articolata perché deve attraversare le relazioni, recuperare le informazioni collegate e ordinare le run, ma non richiede di memorizzare preventivamente una classifica duplicata.
+
+#### Prestazioni
+In MongoDB, senza un indice dedicato, la query eseguiva una scansione completa della collezione `leaderboards`, esaminando 34.051 documenti e impiegando 116 ms. Con l'indice composto su `igdb_id` e `category_name`, il piano è passato a `IXSCAN` seguito da `FETCH`, esaminando una sola chiave e un solo documento, con un tempo di 3 ms.
+
+In Neo4j, prima dell'indicizzazione, la ricerca del gioco utilizzava `NodeByLabelScan`, esaminando 386.544 nodi Game. Con il vincolo univoco su `Game.igdb_id`, il piano utilizza `NodeUniqueIndexSeek`: i DB Hits totali sono passati da 780.284 a 7.197, con una riduzione di circa il 99,1%. Le metriche interne dei due database non sono direttamente confrontabili.
+
+#### Un'idea diffusa smentita o ridimensionata dai nostri dati
+I risultati mostrano che la rappresentazione a grafo non è automaticamente più efficiente per ogni operazione. In questo caso MongoDB beneficia di una classifica già materializzata nel documento leaderboard, mentre Neo4j deve ricostruirla attraversando le relazioni. Entrambi i sistemi migliorano sensibilmente con indici adeguati, ma la scelta del modello e la preparazione dei dati incidono in modo determinante sulle prestazioni.
 ### Analisi con OP4
 #### Somiglianze
 Per OP4, entrambe le soluzioni individuano i 20 giochi più simili a un gioco di riferimento, in questo caso _Baldur's Gate II: Shadows of Amn_. La similarità viene calcolata considerando il numero di generi e temi condivisi, escludendo il gioco stesso dai risultati. Entrambe restituiscono inoltre le metriche di qualità e popolarità disponibili, provenienti da Metacritic, OpenCritic, Steam e HowLongToBeat.
