@@ -1,144 +1,206 @@
+// ======================================================
+// OP4 - MONGODB
+// Similar Games + Execution Statistics
+// Esecuzione diretta in mongosh
+// ======================================================
+
+// DATABASE E COLLECTION
+use("ninjaDB");
+
+const collection = db.getCollection("games");
+
+// CONFIGURAZIONE
+const REFERENCE_TITLE = "Baldur's Gate II: Shadows of Amn";
+const OUTPUT_DIR = "/home/rosa/MONGODB";
+
+// PIPELINE OP4
 const pipeline = [
-  {
-    $match: {
-      "igdb.name": "Baldur's Gate II: Shadows of Amn"
-    }
-  },
-  {
-    $project: {
-      _id: 1,
-      referenceGenres: { $ifNull: ["$igdb.genres", []] },
-      referenceThemes: { $ifNull: ["$igdb.themes", []] }
-    }
-  },
-  {
-    $lookup: {
-      from: "games",
-      let: {
-        referenceId: "$_id",
-        referenceGenres: "$referenceGenres",
-        referenceThemes: "$referenceThemes"
-      },
-      pipeline: [
-        {
-          $match: {
-            $expr: {
-              $and: [
-                { $ne: ["$_id", "$$referenceId"] },
-                {
-                  $or: [
-                    {
-                      $gt: [
-                        {
-                          $size: {
-                            $setIntersection: [
-                              { $ifNull: ["$igdb.genres", []] },
-                              "$$referenceGenres"
-                            ]
-                          }
-                        },
-                        0
-                      ]
-                    },
-                    {
-                      $gt: [
-                        {
-                          $size: {
-                            $setIntersection: [
-                              { $ifNull: ["$igdb.themes", []] },
-                              "$$referenceThemes"
-                            ]
-                          }
-                        },
-                        0
-                      ]
-                    }
-                  ]
+    {
+        $match: {
+            "igdb.name": REFERENCE_TITLE
+        }
+    },
+    {
+        $limit: 1
+    },
+    {
+        $lookup: {
+            from: "games",
+            let: {
+                referenceId: "$_id",
+                referenceGenres: {
+                    $ifNull: ["$igdb.genres", []]
+                },
+                referenceThemes: {
+                    $ifNull: ["$igdb.themes", []]
+                },
+                referenceDevelopers: {
+                    $ifNull: ["$igdb.developers", []]
+                },
+                referenceFranchises: {
+                    $ifNull: ["$igdb.franchises", []]
                 }
-              ]
-            }
-          }
-        },
-        {
-          $project: {
-            _id: 1,
-            similarGame: "$igdb.name",
-
-            sharedGenres: {
-              $setIntersection: [
-                { $ifNull: ["$igdb.genres", []] },
-                "$$referenceGenres"
-              ]
             },
+            pipeline: [
+                {
+                    $match: {
+                        $expr: {
+                            $ne: ["$_id", "$$referenceId"]
+                        }
+                    }
+                },
+                {
+                    $set: {
+                        genreScore: {
+                            $size: {
+                                $setIntersection: [
+                                    { $ifNull: ["$igdb.genres", []] },
+                                    "$$referenceGenres"
+                                ]
+                            }
+                        },
+                        themeScore: {
+                            $size: {
+                                $setIntersection: [
+                                    { $ifNull: ["$igdb.themes", []] },
+                                    "$$referenceThemes"
+                                ]
+                            }
+                        },
+                        developerScore: {
+                            $size: {
+                                $setIntersection: [
+                                    { $ifNull: ["$igdb.developers", []] },
+                                    "$$referenceDevelopers"
+                                ]
+                            }
+                        },
+                        franchiseScore: {
+                            $size: {
+                                $setIntersection: [
+                                    { $ifNull: ["$igdb.franchises", []] },
+                                    "$$referenceFranchises"
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    $set: {
+                        similarita: {
+                            $add: [
+                                "$genreScore",
+                                "$themeScore",
+                                "$developerScore",
+                                "$franchiseScore"
+                            ]
+                        }
+                    }
+                },
+                {
+                    $match: {
+                        similarita: { $gt: 0 }
+                    }
+                },
+                {
+                    $sort: {
+                        similarita: -1,
+                        "igdb.name": 1
+                    }
+                },
+                {
+                    $limit: 20
+                },
+                {
+                    $project: {
+                        _id: 0,
+                        igdb_id: "$_id",
+                        gioco: "$igdb.name",
+                        similarita: 1,
 
-            sharedThemes: {
-              $setIntersection: [
-                { $ifNull: ["$igdb.themes", []] },
-                "$$referenceThemes"
-              ]
-            },
+                        metacritic: "$metacritic.metascore",
+                        metacriticUserScore: "$metacritic.userscore",
+                        opencritic: "$opencritic.average_score",
+                        steamPositiveRatio: "$steam.positive_ratio",
 
-            // Metriche di qualità e popolarità
-            metacritic_score: "$metacritic.metascore",
-            metacritic_user_score: "$metacritic.userscore",
-            opencritic_average_score: "$opencritic.average_score",
-            steam_positive_ratio: "$steam.positive_ratio",
-            hltb_comp_main_med: "$hltb.comp_main_med",
-            hltb_plus_med: "$hltb.comp_plus_med",
-            hltb_comp_100_med: "$hltb.comp_100"
-          }
-        },
-        {
-          $addFields: {
-            similarityScore: {
-              $add: [
-                { $size: "$sharedGenres" },
-                { $size: "$sharedThemes" }
-              ]
-            }
-          }
-        },
-        {
-          $sort: {
-            similarityScore: -1,
-            similarGame: 1
-          }
-        },
-        { $limit: 20 }
-      ],
-      as: "similarGames"
+                        hltbMain: "$hltb.comp_main_med",
+                        hltbPlus: "$hltb.comp_plus_med",
+                        hltbCompletionist: "$hltb.comp_100_med"
+                    }
+                }
+            ],
+            as: "similarGames"
+        }
+    },
+    {
+        $unwind: "$similarGames"
+    },
+    {
+        $replaceRoot: {
+            newRoot: "$similarGames"
+        }
+    },
+    {
+        $sort: {
+            similarita: -1
+        }
     }
-  },
-  { $unwind: "$similarGames" },
-  { $replaceRoot: { newRoot: "$similarGames" } }
 ];
 
-// Explain delle prestazioni
-print("=== EXPLAIN EXECUTION STATS ===");
-const explain = db.games.explain("executionStats").aggregate(pipeline);
+// ======================================================
+// 1. ESECUZIONE DELLA QUERY
+// ======================================================
+
+const results = collection.aggregate(
+    pipeline,
+    { allowDiskUse: true }
+).toArray();
+
+print("\n========== OP4 RESULTS ==========");
+print("Number of results: " + results.length);
+
+results.forEach((game, index) => {
+    printjson({
+        rank: index + 1,
+        ...game
+    });
+});
+
+// ======================================================
+// 2. EXPLAIN EXECUTION STATS
+// ======================================================
+
+const explain = collection
+    .explain("executionStats")
+    .aggregate(
+        pipeline,
+        { allowDiskUse: true }
+    );
+
+print("\n========== OP4 EXECUTION STATS ==========");
 printjson(explain);
 
-// Risultati della query
-print("=== RISULTATI ===");
-const results = db.games.aggregate(pipeline).toArray();
-printjson(results);
+// ======================================================
+// 3. SALVATAGGIO DEI RISULTATI SU FILE
+// ======================================================
 
-// Salvataggio dei risultati
+// mongosh deve essere avviato con permessi di scrittura
+// nella directory /home/rosa/MONGODB.
+
 const fs = require("fs");
-const path = require("path");
 
-const outputDir = "/home/rosa/Documenti/NEO/confronti";
-
-fs.mkdirSync(outputDir, { recursive: true });
+fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 
 fs.writeFileSync(
-  path.join(outputDir, "OP4_mongodb_explain.json"),
-  EJSON.stringify(explain, null, 2)
+    OUTPUT_DIR + "/op4_results.json",
+    JSON.stringify(results, null, 2)
 );
 
 fs.writeFileSync(
-  path.join(outputDir, "OP4_mongodb_risultati.json"),
-  EJSON.stringify(results, null, 2)
+    OUTPUT_DIR + "/op4_explain.json",
+    JSON.stringify(explain, null, 2)
 );
 
-print("File salvati in: " + outputDir);
+print("\n========== FILES SAVED ==========");
+print(OUTPUT_DIR + "/op4_results.json");
+print(OUTPUT_DIR + "/op4_explain.json");
