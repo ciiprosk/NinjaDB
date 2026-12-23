@@ -1,199 +1,421 @@
 # NinjaDB – Homework 1
 
-## Descrizione del progetto
+## 1. Descrizione del progetto
 
-NinjaDB è un database documentale MongoDB dedicato all'analisi del mercato dei videogiochi. Integra informazioni provenienti da diverse fonti, tra cui IGDB, Steam, HowLongToBeat, Speedrun.com e dataset pubblicati su Kaggle.
+NinjaDB è un database documentale MongoDB dedicato all'analisi del mercato dei videogiochi. Integra informazioni provenienti da IGDB, Steam/SteamSpy, HowLongToBeat, Speedrun.com, Metacritic, OpenCritic e dataset pubblicati su Kaggle.
 
-Il database consente di analizzare le recensioni, confrontare le valutazioni della critica e degli utenti, studiare la popolarità dei videogiochi e consultare le classifiche delle speedrun.
-
-Il database finale è organizzato in quattro collezioni principali:
+Il database finale `ninjaDB` è organizzato in quattro collezioni:
 
 | Collezione | Contenuto |
 |---|---|
-| `games` | Informazioni e metriche aggregate relative ai videogiochi. |
-| `reviews` | Recensioni degli utenti e della critica. |
-| `speedruns` | Speedrun arricchite con il riferimento al corrispondente gioco IGDB. |
-| `leaderboards` | Classifiche delle migliori run per gioco e categoria. |
+| `games` | Metadati e metriche aggregate dei videogiochi; include un sottoinsieme di recensioni embedded. |
+| `reviews` | Recensioni degli utenti e della critica, con i riferimenti al gioco recensito. |
+| `speedruns` | Run verificate arricchite con l'identificativo IGDB del gioco. |
+| `leaderboards` | Classifiche per gioco e categoria, con il totale delle run e le migliori dieci run embedded. |
 
-Il database utilizzato dagli script è denominato `ninjaDB`.
+Il database usato dagli script e dalle query è `ninjaDB`.
 
-## Struttura dell'Homework 1
+## 2. Struttura della consegna
 
 ```text
 homework1/
-├── RELAZIONE.md
 ├── README.md
-├── import/
-├── schema/
-├── crud/
-├── indexes/
-├── explain/
-├── queries/
-└── sample/
+├── RELAZIONE.md
+├── import/       # acquisizione, preprocessing e costruzione delle collezioni
+├── schema/       # validatori $jsonSchema e test negativi
+├── crud/         # operazioni di inserimento, lettura, aggiornamento e cancellazione
+├── indexes/      # creazione degli indici
+├── explain/      # output di explain() prima e dopo gli indici
+├── queries/      # query e pipeline del workload
+├── sample/       # 1.000 documenti casuali per ciascuna collezione finale
+└── stats/        # output stats() delle collezioni complete
 ```
 
-## Requisiti software
+La cartella `sample/` contiene:
 
-Per utilizzare il progetto sono necessari:
+- `games.json`
+- `reviews.json`
+- `speedruns.json`
+- `leaderboards.json`
 
-- **MongoDB Server 5.0 o successivo** e **MongoDB Shell (`mongosh`)**. La versione minima è richiesta, tra l'altro, da uno degli script di integrazione delle recensioni che utilizza `$setWindowFields`.
-- **MongoDB Database Tools**, in particolare `mongoimport`, per importare file JSON e JSONL quando richiesto.
-- **Python 3 + librerie** per gli script di acquisizione, pulizia e preprocessing.
+Ogni file contiene un campione casuale di 1.000 documenti della collezione corrispondente.
 
-## Organizzazione delle cartelle
+La cartella `stats/` contiene:
+
+- `games_stats.json`
+- `reviews_stats.json`
+- `speedruns_stats.json`
+- `leaderboards_stats.json`
+
+Ogni file contiene l'output completo di `db.<collezione>.stats()` sulla collezione completa, dopo la creazione degli indici previsti.
+
+## 3. Requisiti software
+
+Per eseguire le attività MongoDB dell'Homework 1 sono necessari:
+
+- **MongoDB Server 5.0 o successivo**. La versione 5.0 è richiesta, tra l'altro, dallo script `import/02_embed_reviews_in_gioco_merged.js`, che utilizza `$setWindowFields`.
+- **MongoDB Shell (`mongosh`)**, per eseguire gli script JavaScript, le query e i comandi di amministrazione.
+- **MongoDB Database Tools**, in particolare `mongoimport`, se si devono importare file JSON/JSONL come collezioni sorgente.
+- **Python 3** per gli script di acquisizione e preprocessing presenti in `import/`.
+
+Gli script Python non condividono un unico ambiente di dipendenze: in base alla procedura scelta possono richiedere librerie come `requests`, `pymongo`, `pandas`, `tqdm`, `aiohttp`, `howlongtobeatpy` e `playwright`. Nel repository non è presente un `requirements.txt` unico; verificare gli import e le istruzioni all'inizio dello script che si intende eseguire. Le procedure che usano Playwright possono richiedere anche l'installazione del browser utilizzato.
+
+Negli esempi seguenti si assume un'istanza MongoDB locale raggiungibile con:
+
+```text
+mongodb://localhost:27017
+```
+
+Se si utilizza un altro host, una porta diversa o un'istanza autenticata, sostituire l'URI nei comandi.
+
+## 4. Fonti dei dati e prerequisiti esterni
+
+Il progetto integra dati provenienti da:
+
+- **IGDB**: titoli, date di uscita, generi, piattaforme, sviluppatori, franchise e altri metadati;
+- **Steam e SteamSpy**: recensioni degli utenti e metriche di popolarità;
+- **HowLongToBeat**: tempi e statistiche di completamento;
+- **Speedrun.com**: giochi, categorie e run verificate;
+- **Metacritic e OpenCritic**: valutazioni e recensioni della critica e degli utenti;
+- **Kaggle**: dataset di supporto relativi a videogiochi e recensioni.
+
+Per dimensione e gestione, alcuni dataset grezzi, file intermedi e file di configurazione non sono inclusi nel repository Git e sono conservati nel Google Drive del gruppo. Per ricostruire il database dai dati grezzi è quindi necessario avere accesso a tali risorse e collocarle nei percorsi attesi dagli script.
+
+Tra le risorse esterne richiamate dalle procedure sono presenti, ad esempio:
+
+| Risorsa | Percorso/nome atteso | Utilizzo |
+|---|---|---|
+| `config.py` | `import/reviews/` | Configurazione locale e percorsi usati da diversi script della cartella `reviews/`. |
+| Dataset giochi Metacritic | `import/reviews/kaggle/games.csv` | Input di alcune procedure di integrazione delle recensioni. |
+| Dataset HowLongToBeat | `import/reviews/data/hltb/hltb_data.csv` | Dati di supporto per l'arricchimento HLTB. |
+| Catalogo IGDB JSON | `import/reviews/data/raw/games_master.json` | Catalogo di supporto per il matching dei giochi. |
+| Dataset grezzi/intermedi | File JSON, JSONL e CSV nelle directory di lavoro previste dagli script | Acquisizione, pulizia, normalizzazione e fusione dei dati. |
+
+I percorsi indicati devono essere rispettati oppure aggiornati nei relativi script. Alcuni script usano percorsi relativi alla directory corrente: eseguirli dalla directory prevista oppure adattare i percorsi prima dell'esecuzione.
+
+Le credenziali, i token e le chiavi API devono rimanere in file locali non versionati. Non caricare mai segreti su GitHub.
+
+> **Nota sulla riproducibilità:** il repository contiene gli script e gli artefatti della consegna, ma non tutti i dataset grezzi e i file locali necessari alla ricostruzione integrale da zero. Senza le risorse esterne del gruppo non è possibile ripetere l'intera fase di acquisizione e preprocessing partendo dal solo clone Git. Le sezioni successive descrivono sia la logica della costruzione del database sia l'esecuzione delle attività sul database finale già popolato.
+
+## 5. Organizzazione delle cartelle
 
 | Cartella | Contenuto |
 |---|---|
-| `import/` | Script e dati di supporto per acquisizione, pulizia, preprocessing, integrazione e importazione dei dati. Contiene anche procedure alternative e script conservati per tracciabilità. |
-| `schema/` | Schemi JSON Schema, validatori MongoDB e test di validazione. |
-| `crud/` | Script per le operazioni di inserimento, lettura, aggiornamento e cancellazione. |
-| `indexes/` | Script per la creazione degli indici utilizzati dalle operazioni del workload. |
-| `explain/` | Output di `explain("executionStats")`, prima e dopo l'applicazione degli indici. |
-| `queries/` | Query e pipeline di aggregazione relative alle operazioni del workload. |
-| `sample/` | Campioni di documenti delle collezioni del database. |
+| `import/` | Script di acquisizione, pulizia, preprocessing, matching e integrazione delle fonti. Contiene anche procedure alternative e file di supporto conservati per documentare il lavoro. |
+| `schema/` | Validatori `$jsonSchema` per le quattro collezioni finali e test di inserimento rifiutato. |
+| `crud/` | Script CRUD che mostrano inserimenti, letture, aggiornamenti e cancellazioni, inclusi aggiornamenti su array annidati e upsert. |
+| `indexes/` | Script per gli indici utilizzati dal workload. |
+| `explain/` | Output di `explain()` e confronti prima/dopo la creazione degli indici. |
+| `queries/` | Query e pipeline di aggregazione del workload. |
+| `sample/` | Campioni casuali da 1.000 documenti per collezione. |
+| `stats/` | Statistiche complete delle quattro collezioni finali. |
 
-## Fonti dei dati e prerequisiti esterni
+## 6. Costruzione del database dai dati sorgente
 
-Il database integra dati provenienti dalle seguenti fonti:
+Questa sezione descrive il flusso logico degli script principali. Non tutti i file in `import/` costituiscono una pipeline unica: alcuni sono procedure alternative, esperimenti o strumenti di supporto. Prima di eseguire uno script, verificare gli input richiesti e i nomi delle collezioni utilizzate nel codice.
 
-- **IGDB:** metadati dei videogiochi, generi, sviluppatori, franchise e altre informazioni descrittive.
-- **Steam e SteamSpy:** recensioni degli utenti, identificativi delle applicazioni e metriche di popolarità.
-- **HowLongToBeat:** tempi di completamento e statistiche relative ai giochi.
-- **Speedrun.com:** giochi, categorie e run verificate.
-- **Kaggle:** dataset relativi a videogiochi, recensioni e valutazioni, inclusi dati Metacritic e OpenCritic.
+### 6.1 Preparazione delle collezioni sorgente
 
-Per ragioni di dimensione e gestione dei dati, alcuni dataset grezzi, file intermedi e file di configurazione sono conservati nel Google Drive del gruppo e non vengono inclusi nel repository Git. Prima di eseguire gli script che ne dipendono, è quindi necessario recuperare tali risorse e collocarle nei percorsi attesi dagli script.
+Predisporre nel database `ninjaDB` le collezioni sorgente e temporanee richieste dagli script, tra cui, a seconda della fase:
 
-Tra le risorse esterne richieste da alcune procedure sono presenti, a titolo esemplificativo:
+- `games` e `giochi` per l'integrazione del catalogo;
+- `recensioni` per i dati delle recensioni prima della rinomina finale;
+- `speedrun`, `temp_speedrun` e `temp_categories` per i dati Speedrun.com;
+- i file e le collezioni di mapping necessari alla riconciliazione tra Speedrun.com e IGDB.
 
-| Risorsa | Percorso/nome atteso nello script | Utilizzo |
-|---|---|---|
-| File di configurazione Python `config.py` | Cartella `import/reviews/` | Definisce percorsi locali e parametri utilizzati da diversi script della cartella `reviews/`. |
-| Dataset giochi Metacritic | `import/reviews/kaggle/games.csv` | Utilizzato dallo script `reviews/002.meta_steam.py`. |
-| Dataset HowLongToBeat | `import/reviews/data/hltb/hltb_data.csv` | Utilizzato per confrontare i giochi già presenti su HowLongToBeat. |
-| Catalogo IGDB in formato JSON | `import/reviews/data/raw/games_master.json` | Utilizzato dallo script `reviews/3.hltb.py`. |
-| Dataset grezzi e intermedi di recensioni e metriche | File JSON, JSONL o CSV nella directory di lavoro degli script di `reviews/` | Utilizzati dalle procedure di pulizia e fusione dei dati. I nomi sono riconosciuti dagli script in base a prefissi o parole chiave. |
-| File grezzi delle speedrun e cataloghi di supporto | Percorsi configurati dagli script della cartella `import/` | Utilizzati dalle procedure di acquisizione, pulizia e mapping dei dati Speedrun.com. |
+I documenti importati devono rispettare i campi e i tipi attesi dagli script. Per importare un file JSON/JSONL con MongoDB Database Tools, la forma generale del comando è:
 
-I nomi e i percorsi indicati devono essere rispettati oppure aggiornati nelle costanti dei relativi script. In particolare, diversi script utilizzano percorsi relativi alla directory dalla quale vengono eseguiti: è quindi importante mantenere la struttura di cartelle prevista o avviare gli script dalla directory corretta.
+```bash
+mongoimport --uri "mongodb://localhost:27017/ninjaDB" \
+  --collection nome_collezione \
+  --file percorso/dataset.json \
+  --jsonArray
+```
 
-Gli script che importano `config.py` non possono essere eseguiti senza tale file. La configurazione può essere recuperata dal Google Drive del gruppo; eventuali token, chiavi API, password o credenziali personali devono rimanere locali e non devono essere caricati su GitHub.
+Rimuovere `--jsonArray` quando il file è JSONL, cioè contiene un documento JSON per riga. Specificare `--drop` soltanto quando si intende sostituire integralmente la collezione esistente.
 
-## Cartella `import/`
+### 6.2 Integrazione del catalogo e delle recensioni
 
-La cartella `import/` conserva gli script utilizzati o sviluppati durante le diverse fasi di acquisizione e costruzione del database. Non tutti i file costituiscono un'unica pipeline lineare: alcuni sono procedure di supporto, altri rappresentano alternative o esperimenti mantenuti per documentare il lavoro svolto.
+Dalla directory principale del repository, con le collezioni sorgente già predisposte:
 
-### Costruzione e integrazione delle collezioni
+```bash
+mongosh "mongodb://localhost:27017/ninjaDB" \
+  --file homework1/import/01_create_gioco_merged.js
+```
 
-I principali script MongoDB relativi alla costruzione delle collezioni sono:
+Lo script usa `games` e `giochi` e costruisce la collezione intermedia `gioco_merged`.
 
-| Script | Funzione |
+Successivamente:
+
+```bash
+mongosh "mongodb://localhost:27017/ninjaDB" \
+  --file homework1/import/02_embed_reviews_in_gioco_merged.js
+```
+
+Lo script integra nella struttura dei giochi un sottoinsieme di recensioni provenienti da `recensioni`. Richiede MongoDB 5.0 o successivo.
+
+### 6.3 Mapping e arricchimento delle speedrun
+
+La procedura di mapping tra i giochi di Speedrun.com e il catalogo IGDB è realizzata dallo script `import/giochi_mapping`, che legge `temp_speedrun` e `gioco_merged` e produce `speedrun_game_mapping`:
+
+```bash
+mongosh "mongodb://localhost:27017/ninjaDB" \
+  --file homework1/import/giochi_mapping
+```
+
+Se sono disponibili `temp_categories` e `speedrun`, la procedura `import/aggregate_category` arricchisce le run con il nome della categoria:
+
+```bash
+mongosh "mongodb://localhost:27017/ninjaDB" \
+  --file homework1/import/aggregate_category
+```
+
+Dopo aver predisposto `speedrun` e `speedrun_game_mapping`, creare `speedrun_enriched`:
+
+```bash
+mongosh "mongodb://localhost:27017/ninjaDB" \
+  --file homework1/import/04_create_speedrun_enriched.js
+```
+
+**Vincolo dello script:** `04_create_speedrun_enriched.js` controlla esplicitamente i conteggi della versione del dataset utilizzata dal gruppo: 5.001.253 run sorgente, 49.665 documenti di mapping e 28.585 mapping con stato `mapped`. Se questi conteggi differiscono, lo script si interrompe intenzionalmente; non modificare i controlli senza prima verificare la provenienza e la coerenza dei dati.
+
+### 6.4 Creazione delle leaderboard e collezioni finali
+
+Dopo aver creato `speedrun_enriched`, eseguire:
+
+```bash
+mongosh "mongodb://localhost:27017/ninjaDB" \
+  --file homework1/import/leaderboard_script
+```
+
+Lo script genera `leaderboards`, archivia in `ninjaDB_etl` alcune collezioni sorgente/intermedie e rinomina le collezioni finali:
+
+- `gioco_merged` → `games`;
+- `recensioni` → `reviews`;
+- `speedrun_enriched` → `speedruns`.
+
+> **Operazione non reversibile senza backup:** `leaderboard_script` esegue operazioni di rinomina tra database e modifica la struttura di `ninjaDB`. Prima di eseguirlo, effettuare un backup e controllare che tutte le collezioni intermedie richieste siano presenti.
+
+La cartella `import/` contiene anche procedure di pulizia e verifica, tra cui `eliminazione_mil_speedrun`. Questa procedura elimina da `speedruns` i documenti senza `igdb_id` intero e aggiorna il validatore della collezione: eseguirla soltanto dopo aver creato le collezioni finali e applicato il validatore, dopo aver verificato che si intenda davvero eliminare i documenti non mappati.
+
+## 7. Esecuzione delle attività dell'Homework 1 sul database finale
+
+I passaggi seguenti presuppongono che `ninjaDB` contenga già le quattro collezioni finali (`games`, `reviews`, `speedruns`, `leaderboards`). Eseguire i comandi dalla directory principale del repository.
+
+### 7.1 Verifica iniziale
+
+Aprire la shell:
+
+```bash
+mongosh "mongodb://localhost:27017/ninjaDB"
+```
+
+Verificare le collezioni e i conteggi:
+
+```javascript
+show collections
+
+db.games.countDocuments()
+db.reviews.countDocuments()
+db.speedruns.countDocuments()
+db.leaderboards.countDocuments()
+```
+
+I conteggi dello snapshot incluso nella consegna sono:
+
+| Collezione | Documenti | Indici totali (incluso `_id_`) |
+|---|---:|---:|
+| `games` | 386.544 | 4 |
+| `reviews` | 5.284.030 | 2 |
+| `speedruns` | 3.711.182 | 2 |
+| `leaderboards` | 107.928 | 2 |
+
+I valori corrispondono agli output conservati in `stats/` e rappresentano lo snapshot del database usato per la consegna; possono variare se i dati vengono modificati o ricostruiti.
+
+### 7.2 Applicazione dei validatori e test negativi
+
+Applicare i validatori alle quattro collezioni:
+
+```bash
+mongosh "mongodb://localhost:27017/ninjaDB" \
+  --file homework1/schema/schema.js
+```
+
+Poi eseguire i test negativi:
+
+```bash
+mongosh "mongodb://localhost:27017/ninjaDB" \
+  --file homework1/schema/test_rejected_inserts.js
+```
+
+Il secondo script tenta un inserimento non valido per ciascuna collezione e verifica che MongoDB lo rifiuti con errore di validazione. Deve essere eseguito dopo `schema.js`.
+
+### 7.3 Creazione degli indici
+
+Eseguire gli script di `indexes/` sul database `ninjaDB`:
+
+```bash
+mongosh "mongodb://localhost:27017/ninjaDB" \
+  --file homework1/indexes/idx_games_igdb_franchises.js
+
+mongosh "mongodb://localhost:27017/ninjaDB" \
+  --file homework1/indexes/indx_pipe4_games.js
+
+mongosh "mongodb://localhost:27017/ninjaDB" \
+  --file homework1/indexes/idx_reviews_esr.js
+
+mongosh "mongodb://localhost:27017/ninjaDB" \
+  --file homework1/indexes/idx_speedrun_emulations.js
+
+mongosh "mongodb://localhost:27017/ninjaDB" \
+  --file homework1/indexes/idx_leaderboard_igdb_id_category_name.js
+```
+
+La configurazione finale attesa, compreso l'indice automatico `_id_`, è:
+
+| Collezione | Numero totale di indici |
+|---|---:|
+| `games` | 4 |
+| `reviews` | 2 |
+| `speedruns` | 2 |
+| `leaderboards` | 2 |
+
+Per verificarla da `mongosh`:
+
+```javascript
+for (const name of ["games", "reviews", "speedruns", "leaderboards"]) {
+  print(`--- ${name} ---`);
+  printjson(db.getCollection(name).getIndexes());
+}
+```
+
+### 7.4 Esecuzione delle query
+
+Le query e le pipeline sono nella cartella `queries/`:
+
+| File | Operazione |
 |---|---|
-| `01_create_gioco_merged.js` | Integra le informazioni presenti nelle collezioni `games` e `giochi`, generando la collezione intermedia `gioco_merged`. |
-| `02_embed_reviews_in_gioco_merged.js` | Integra nella struttura dei giochi le recensioni provenienti dalla collezione `recensioni`. |
-| `giochi_mapping` | Associa i giochi provenienti da Speedrun.com ai giochi del catalogo integrato IGDB, producendo `speedrun_game_mapping`. |
-| `aggregate_category` | Arricchisce le run con il nome della categoria recuperato dalla collezione `temp_categories`. |
-| `04_create_speedrun_enriched.js` | Arricchisce le run con l'identificativo IGDB del gioco e genera `speedrun_enriched`. |
-| `leaderboard_script` | Genera `leaderboards`, archivia le collezioni intermedie previste dallo script e rinomina le collezioni finali secondo la struttura del database. |
+| `op1_query.js` | Ricerca della leaderboard di un gioco e categoria. |
+| `op2_query.js` | Ricerca e ordinamento di recensioni secondo il workload OP2; include `explain()`. |
+| `op3_aggregate.js` | Aggregazione delle speedrun per gioco e categoria, con `$lookup` su `games`. |
+| `op4_aggregate.js` | Aggregazione su giochi e recensioni, con `$lookup`; include `explain()`. |
+| `op5_aggregate.js` | Ricerca e ordinamento dei giochi appartenenti al franchise Final Fantasy. |
+| `op7_query.js` | Confronto delle migliori run su hardware originale ed emulatore. |
 
-### Acquisizione e preparazione delle speedrun
-
-La cartella contiene inoltre script di supporto per l'acquisizione e la preparazione dei dati Speedrun.com:
-
-- `category_id.py`: recupera le categorie associate ai giochi e produce un file JSONL.
-- `esporta_catalogo_speedrun.py`: esporta il catalogo dei giochi da Speedrun.com.
-- `fetch_speedrun.py` e `clean_speedruns.py`: procedure di acquisizione e pulizia dei dati grezzi delle run.
-- `giochi_risolti.jsonl`: file di dati relativo alla risoluzione/mappatura dei giochi.
-- `giochi_mapping`: procedura MongoDB per associare il catalogo Speedrun.com al catalogo IGDB.
-
-L'esecuzione di queste procedure richiede i relativi file sorgente e le collezioni temporanee previste dagli script. I file prodotti da uno script non devono essere considerati automaticamente equivalenti agli input di un altro: prima dell'importazione occorre verificare formato, campi e struttura attesi.
-
-Alcuni script sono stati conservati per documentare tentativi o procedure precedenti e non fanno parte necessariamente della ricostruzione completa del database finale. In particolare, `fetch_speedrun.py` è configurato per scaricare 280 pagine da 200 run ciascuna; non rappresenta quindi, da solo, la procedura di acquisizione dell'intero archivio di run utilizzato nel risultato finale. Inoltre, `clean_speedruns.py` stampa un comando di importazione nel database storico `videogiochi`: prima di riutilizzarlo occorre verificare e, se necessario, aggiornare il database di destinazione. Anche alcuni script nella sottocartella `reviews/` fanno riferimento a collezioni o database utilizzati durante fasi precedenti.
-
-### Recensioni e procedure alternative
-
-La sottocartella `import/reviews/` raccoglie gli script sviluppati per acquisire, pulire, arricchire e integrare dati provenienti da Steam, SteamSpy, Metacritic, OpenCritic, HowLongToBeat e Kaggle.
-
-In particolare, contiene:
-
-- script per il recupero dei dati Steam e SteamSpy;
-- script per il filtraggio e il campionamento del catalogo;
-- procedure per il recupero dei dati HowLongToBeat;
-- script per la pulizia e normalizzazione dei dataset;
-- procedure di fusione dei dati e generazione dei file finali;
-- script specifici per acquisizioni e verifiche su giochi recenti.
-
-Tra gli script di questa sottocartella è presente `merged_file.py`, che combina i dataset precedentemente preparati e genera i file finali previsti dalla procedura. Gli altri script svolgono attività di acquisizione, pulizia, arricchimento o verifica dei dati. Non costituiscono necessariamente una sequenza unica: prima dell'esecuzione occorre verificare gli input richiesti, i percorsi utilizzati e le collezioni di destinazione.
-
-### Altri script di supporto
-
-Nella cartella sono presenti anche procedure per l'arricchimento delle recensioni, la pulizia e la verifica dei dati, oltre a script di supporto conservati per completezza. Alcuni possono fare riferimento a collezioni o database temporanei utilizzati durante le fasi di sviluppo: prima dell'esecuzione è necessario controllare i nomi del database, delle collezioni e i percorsi dei file indicati nello script.
-
-## Preparazione ed esecuzione
-
-### 1. Preparazione dell'ambiente
-
-Avviare MongoDB Server e verificare la connessione tramite `mongosh`. Clonare il repository e accedere alla cartella dell'Homework 1:
+Esempio di esecuzione:
 
 ```bash
-git clone https://github.com/ciiprosk/NinjaDB.git
-cd NinjaDB/homework1
+mongosh "mongodb://localhost:27017/ninjaDB" \
+  --file homework1/queries/op1_query.js
 ```
 
-Recuperare dal Google Drive del gruppo i dataset e gli eventuali file di configurazione richiesti dalle procedure che si intende eseguire.
+Per eseguire un'altra query, sostituire il percorso del file. Alcuni script (`op2_query.js` e `op4_aggregate.js`) salvano l'output di `explain()` in un percorso assoluto specifico del computer usato durante lo sviluppo: prima di rieseguirli su un altro sistema, modificare la variabile/percorso di output nel file e puntarla a una posizione locale valida. Gli output già raccolti per la consegna sono conservati in `explain/`.
 
-### 2. Preparazione delle collezioni e dei dati sorgente
+### 7.5 Esecuzione delle operazioni CRUD
 
-Prima di eseguire gli script di integrazione, predisporre nel database `ninjaDB` le collezioni sorgente e temporanee richieste. A seconda della procedura, gli script fanno riferimento a collezioni quali `games`, `giochi`, `recensioni`, `speedrun`, `temp_speedrun` e `temp_categories`.
-
-I file JSON e JSONL possono essere importati con `mongoimport`, specificando il database e la collezione attesi dallo script. I nomi e i campi dei documenti devono essere coerenti con quelli utilizzati nelle query MongoDB.
-
-### 3. Integrazione dei dati
-
-Quando sono disponibili le collezioni sorgente richieste, gli script principali di `import/` permettono di costruire le collezioni intermedie e finali. A livello logico, il processo comprende:
-
-1. integrazione del catalogo dei giochi e dei metadati IGDB;
-2. integrazione delle recensioni nella struttura dei giochi;
-3. mapping tra i giochi di Speedrun.com e il catalogo IGDB;
-4. arricchimento delle run con le informazioni sulle categorie e con l'identificativo IGDB;
-5. generazione delle classifiche (`leaderboards`) e organizzazione delle collezioni finali.
-
-L'ordine preciso dipende dalle collezioni sorgente già predisposte e dai file disponibili. Fare riferimento ai controlli iniziali e ai commenti presenti in ciascuno script prima di eseguirlo.
-
-Gli script `leaderboard_script` ed `eliminazione_mil_speedrun` modificano la struttura o il contenuto delle collezioni: il primo archivia e rinomina collezioni, mentre il secondo elimina documenti che non soddisfano il criterio previsto. Eseguirli solo dopo aver verificato gli input e aver predisposto un backup del database.
-
-Per l'esecuzione di uno script JavaScript tramite MongoDB Shell è possibile utilizzare:
+Gli script CRUD usano dati di prova riferiti al gioco `Serious Sam 3: BFE` (`_id`/`igdb_id` 527) e alla relativa leaderboard. Per eseguire il ciclo completo, mantenere questo ordine:
 
 ```bash
-mongosh "mongodb://localhost:27017" --file import/nome_script.js
+mongosh "mongodb://localhost:27017/ninjaDB" --file homework1/crud/1_createSpeedrunReview.js
+mongosh "mongodb://localhost:27017/ninjaDB" --file homework1/crud/2_readLeaderboardGame.js
+mongosh "mongodb://localhost:27017/ninjaDB" --file homework1/crud/3_updateLeaderboard.js
+mongosh "mongodb://localhost:27017/ninjaDB" --file homework1/crud/4_delete.js
 ```
 
-Per i file JavaScript senza estensione, indicare il nome esatto del file dopo `--file`.
+Gli script di creazione e aggiornamento inseriscono dati di prova e modificano i dati denormalizzati; lo script di cancellazione rimuove i record di test e riallinea la leaderboard e i contatori interessati. Eseguire il ciclo su una copia del database o dopo aver effettuato un backup. Lo script `4_delete.js` è la fase di pulizia del ciclo.
 
-### 4. Validazione e modellazione
+### 7.6 Output di explain()
 
-Eseguire gli script presenti in `schema/` per applicare i validatori e verificare il corretto funzionamento dei vincoli sulle collezioni.
+La cartella `explain/` contiene i risultati sperimentali raccolti per le operazioni del workload, prima e dopo l'applicazione degli indici:
 
-### 5. Operazioni CRUD
+- OP1: `op1_index.md`;
+- OP2: `op2_before_index.json`, `op2_after_index.json`;
+- OP3: `op3_preindex.json`, `op3_postindex.json`;
+- OP4: `op4_ZERO.json`, `op4_idx_composto.json`, `op4_lookup_idx.json`, `op4_all_idx.json`;
+- OP5: `op5_before_index.md`, `op5_after_index.md`, `op5_discarded_indexes.md`;
+- OP7: `op7_preindex.json`, `op7_postindex.json`, `op7_emulated_preindex.json`, `op7_emulated_postindex.json`.
 
-Gli script presenti in `crud/` consentono di verificare le operazioni di inserimento, lettura, aggiornamento e cancellazione previste dal progetto.
+Questi file documentano le misurazioni raccolte durante il progetto. Per ripetere gli esperimenti, eseguire la query corrispondente sullo stesso dataset e confrontare il piano prima e dopo la creazione dell'indice; non confrontare misure ottenute su dataset o configurazioni differenti.
 
-### 6. Creazione degli indici
+**Controllo di coerenza OP5:** nella versione del repository esaminata, `op5_before_index.md` e `op5_after_index.md` riportano una precedente pipeline che raggruppa i giochi per franchise, mentre `queries/op5_aggregate.js` contiene una query che filtra direttamente il franchise `Final Fantasy`. Prima della consegna, rigenerare gli explain sulla query attuale oppure riallineare la query agli output conservati: lo script, gli explain e i valori riportati nella relazione devono riferirsi alla stessa operazione.
 
-Eseguire gli script in `indexes/` per creare gli indici associati alle operazioni del workload.
+### 7.7 Generazione dei sample
 
-### 7. Query e pipeline
+La traccia richiede un campione casuale di 1.000 documenti per ogni collezione. Dalla directory principale del repository creare, se necessario, la cartella:
 
-Le interrogazioni e le pipeline di aggregazione sono disponibili nella cartella `queries/`.
+```bash
+mkdir -p homework1/sample
+```
 
-### 8. Analisi delle prestazioni
+Per generare e salvare il campione di `games`:
 
-La cartella `explain/` contiene i risultati delle analisi eseguite prima e dopo la creazione degli indici, permettendo di confrontare i piani di esecuzione e le relative statistiche.
+```bash
+mongosh "mongodb://localhost:27017/ninjaDB" --quiet --eval \
+'print(EJSON.stringify(db.games.aggregate([{ $sample: { size: 1000 } }]).toArray(), null, 2))' \
+> homework1/sample/games.json
+```
 
-### 9. Campionamento dei dati
+Ripetere per le altre collezioni sostituendo il nome della collezione e del file:
 
-La cartella `sample/` contiene campioni di documenti delle collezioni del database, utilizzati per fornire esempi della struttura dei dati.
+```bash
+mongosh "mongodb://localhost:27017/ninjaDB" --quiet --eval \
+'print(EJSON.stringify(db.reviews.aggregate([{ $sample: { size: 1000 } }]).toArray(), null, 2))' \
+> homework1/sample/reviews.json
 
-## Documentazione
+mongosh "mongodb://localhost:27017/ninjaDB" --quiet --eval \
+'print(EJSON.stringify(db.speedruns.aggregate([{ $sample: { size: 1000 } }]).toArray(), null, 2))' \
+> homework1/sample/speedruns.json
 
-Per approfondire le scelte progettuali, il modello documentale, le operazioni del workload e i risultati sperimentali, consultare `RELAZIONE.md`.
+mongosh "mongodb://localhost:27017/ninjaDB" --quiet --eval \
+'print(EJSON.stringify(db.leaderboards.aggregate([{ $sample: { size: 1000 } }]).toArray(), null, 2))' \
+> homework1/sample/leaderboards.json
+```
+
+Ogni output è un array JSON di 1.000 documenti. Se una collezione contiene meno di 1.000 documenti, `$sample` restituisce tutti i documenti disponibili.
+
+### 7.8 Generazione degli stats
+
+La traccia richiede anche gli output di `stats()` delle collezioni complete, non dei campioni. Eseguire questa fase dopo aver creato gli indici, così gli output riportano anche il numero e la dimensione degli indici:
+
+```bash
+mkdir -p homework1/stats
+
+mongosh "mongodb://localhost:27017/ninjaDB" --quiet --eval \
+'print(EJSON.stringify(db.games.stats(), null, 2))' \
+> homework1/stats/games_stats.json
+
+mongosh "mongodb://localhost:27017/ninjaDB" --quiet --eval \
+'print(EJSON.stringify(db.reviews.stats(), null, 2))' \
+> homework1/stats/reviews_stats.json
+
+mongosh "mongodb://localhost:27017/ninjaDB" --quiet --eval \
+'print(EJSON.stringify(db.speedruns.stats(), null, 2))' \
+> homework1/stats/speedruns_stats.json
+
+mongosh "mongodb://localhost:27017/ninjaDB" --quiet --eval \
+'print(EJSON.stringify(db.leaderboards.stats(), null, 2))' \
+> homework1/stats/leaderboards_stats.json
+```
+
+`stats()` descrive la collezione completa: numero di documenti, dimensioni, numero di indici e dimensioni degli indici, oltre ad altre statistiche del motore di storage.
+
+## 8. Nota su Git e file JSON
+
+Nel `.gitignore` del repository è presente una regola generale `*.json`, usata per evitare di versionare file JSON voluminosi o intermedi. I sample e gli stats richiesti dalla consegna devono però essere inclusi. Dopo la regola `*.json`, assicurarsi che siano presenti queste eccezioni:
+
+```gitignore
+!homework1/sample/
+!homework1/sample/*.json
+!homework1/stats/
+!homework1/stats/*.json
+```
+
+Verificare che Git li rilevi prima del commit:
+
+```bash
+git status --short
+```
+
+## 9. Documentazione di riferimento
+
+Per le motivazioni delle scelte di workload e modellazione, i validatori, le operazioni CRUD, la giustificazione degli indici e l'analisi delle query, consultare `RELAZIONE.md`.
