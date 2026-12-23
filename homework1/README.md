@@ -397,22 +397,18 @@ mongosh "mongodb://localhost:27017/ninjaDB" --quiet --eval \
 
 `stats()` descrive la collezione completa: numero di documenti, dimensioni, numero di indici e dimensioni degli indici, oltre ad altre statistiche del motore di storage.
 
-## 8. Nota su Git e file JSON
+## 8. File JSON e versionamento
 
-Nel `.gitignore` del repository è presente una regola generale `*.json`, usata per evitare di versionare file JSON voluminosi o intermedi. I sample e gli stats richiesti dalla consegna devono però essere inclusi. Dopo la regola `*.json`, assicurarsi che siano presenti queste eccezioni:
+I file JSON richiesti per la consegna sono inclusi
+direttamente nel repository.
 
-```gitignore
-!homework1/sample/
-!homework1/sample/*.json
-!homework1/stats/
-!homework1/stats/*.json
-```
+In particolare:
+- `sample/`: campioni casuali di 1.000 documenti
+  per ciascuna collezione.
+- `stats/`: statistiche complete delle collezioni
+  MongoDB.
 
-Verificare che Git li rilevi prima del commit:
-
-```bash
-git status --short
-```
+I file sono versionati insieme agli script e alla documentazione per consentire la consultazione dei risultati senza doverli rigenerare.
 
 ## 9. Documentazione di riferimento
 
