@@ -93,9 +93,7 @@ Tra le risorse esterne richiamate dalle procedure sono presenti, ad esempio:
 
 I percorsi indicati devono essere rispettati oppure aggiornati nei relativi script. Alcuni script usano percorsi relativi alla directory corrente: eseguirli dalla directory prevista oppure adattare i percorsi prima dell'esecuzione.
 
-Le credenziali, i token e le chiavi API devono rimanere in file locali non versionati. Non caricare mai segreti su GitHub.
-
-> **Nota sulla riproducibilità:** il repository contiene gli script e gli artefatti della consegna, ma non tutti i dataset grezzi e i file locali necessari alla ricostruzione integrale da zero. Senza le risorse esterne del gruppo non è possibile ripetere l'intera fase di acquisizione e preprocessing partendo dal solo clone Git. Le sezioni successive descrivono sia la logica della costruzione del database sia l'esecuzione delle attività sul database finale già popolato.
+> **Nota:** il repository contiene gli script e gli artefatti della consegna, ma non tutti i dataset grezzi e i file locali necessari alla ricostruzione integrale da zero. Senza le risorse esterne del gruppo non è possibile ripetere l'intera fase di acquisizione e preprocessing partendo dal solo clone Git. Le sezioni successive descrivono sia la logica della costruzione del database sia l'esecuzione delle attività sul database finale già popolato.
 
 ## 5. Organizzazione delle cartelle
 
