@@ -15,7 +15,7 @@ LIMIT 10 //max 10 risultati per coerenza con l'homework 1
 
 RETURN
     g.igdb_id AS game_id,
-    g.name AS game,
+    g.title AS game,
     c.category_id AS category_id,
     c.name AS category,
     n_runs,
