@@ -41,7 +41,7 @@ WITH g, c, x_runs, x_best_time,
 RETURN
     g.igdb_id AS game_id,
     c.category_id AS category_id,
-    g.name AS game,
+    g.title AS game,
     c.name AS category,
     x_runs,
     x_best_time,
