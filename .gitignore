@@ -4,4 +4,3 @@ homework2/temp_script_import/mongodb_to_neo/*
 .env
 .venv
 *.csv
-*.json
