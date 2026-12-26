@@ -22,7 +22,8 @@ from pymongo import MongoClient
 # Configurazione
 # -----------------------------------------------------------------------------
 BASE_DIR = Path(__file__).resolve().parent
-load_dotenv(BASE_DIR.parent / ".env")
+ROOT_DIR = BASE_DIR.parent
+load_dotenv(ROOT_DIR / ".env")
 
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/")
 MONGO_DB = os.getenv("MONGO_DB", "ninjaDB")
@@ -31,7 +32,7 @@ MONGO_COLLECTION = os.getenv("MONGO_COLLECTION", "games")
 NEO4J_URI = os.getenv("NEO4J_URI", "bolt://localhost:7687")
 NEO4J_USERNAME = os.getenv("NEO4J_USERNAME", "neo4j")
 NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD")
-NEO4J_DATABASE = os.getenv("NEO4J_DATABASE", "neo4j")
+NEO4J_DATABASE = os.getenv("NEO4J_DATABASE", "ninjaDB")
 
 BATCH_SIZE = int(os.getenv("BATCH_SIZE", "500"))
 

@@ -7,7 +7,14 @@ const fs = require("fs");
 const path = require("path");
 
 // Cartella di destinazione relativa alla directory di lavoro
-const outputDir = path.join(".", "franchise_collections");
+const homeDir = process.env.HOME || process.env.USERPROFILE;
+
+if (!homeDir) {
+    throw new Error("Impossibile individuare la cartella home.");
+}
+
+const desktopDir = path.join(homeDir, "Desktop");
+const outputDir = path.join(desktopDir, "franchise_collections");
 
 // Crea la cartella se non esiste
 fs.mkdirSync(outputDir, { recursive: true });

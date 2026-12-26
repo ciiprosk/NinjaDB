@@ -18,7 +18,9 @@ from pymongo import MongoClient
 
 
 BASE_DIR = Path(__file__).resolve().parent
-load_dotenv(BASE_DIR.parent / ".env")
+ROOT_DIR = BASE_DIR.parent.parent
+load_dotenv(ROOT_DIR / ".env")
+
 
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/")
 MONGO_DB = os.getenv("MONGO_DB", "ninjaDB")

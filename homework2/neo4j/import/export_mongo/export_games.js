@@ -7,14 +7,32 @@
  * Uso:
  *   mongosh "<MONGODB_URI>" --file export_games.js
  *
- * Configurare OUTPUT_DIR prima di eseguire lo script.
+ * 
  */
 
 // ======================================================
 // CONFIGURAZIONE
 // ======================================================
 
-const OUTPUT_DIR = "/home/rosa/Documenti/NEO/games";
+
+// Seleziona il database
+use("ninjaDB");
+
+// Moduli per la gestione dei file
+const fs = require("fs");
+const path = require("path");
+
+// Individua la cartella home
+const homeDir = process.env.HOME || process.env.USERPROFILE;
+
+if (!homeDir) {
+    throw new Error("Impossibile individuare la cartella home.");
+}
+
+// Cartella Desktop
+const desktopDir = path.join(homeDir, "Desktop");
+
+const OUTPUT_DIR = path.join(desktopDir, "games");
 const OUTPUT_FILE = "games.csv";
 
 // Nome del database e collection
@@ -86,9 +104,6 @@ const fields = [
 // ======================================================
 // ESPORTAZIONE
 // ======================================================
-
-const fs = require("fs");
-const path = require("path");
 
 const collection = db.getSiblingDB(DB_NAME)
     .getCollection(COLLECTION_NAME);

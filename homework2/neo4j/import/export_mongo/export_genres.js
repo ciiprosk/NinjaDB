@@ -2,12 +2,22 @@
 // Eseguire con: mongosh "mongodb://localhost:27017/ninjaDB" export_genres.js
 
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 
-const targetDb = db.getSiblingDB("ninjaDB");
-const outputDir = path.join(os.homedir(), "Desktop");
-fs.mkdirSync(outputDir, { recursive: true });
+
+// Individua la cartella home
+const homeDir = process.env.HOME || process.env.USERPROFILE;
+
+if (!homeDir) {
+    throw new Error("Impossibile individuare la cartella home.");
+}
+
+// Cartella Desktop
+const desktopDir = path.join(homeDir, "Desktop");
+const outputDir = path.join(desktopDir, "genres");
+const genresPath = path.join(outputDir, "genres.csv");
+const genresGamesPath = path.join(outputDir, "genres_games.csv");
+
 
 function escapeCSV(value) {
     if (value === null || value === undefined) return "";
@@ -17,6 +27,12 @@ function escapeCSV(value) {
     }
     return str;
 }
+
+
+const targetDb = db.getSiblingDB("ninjaDB");
+
+fs.mkdirSync(outputDir, { recursive: true });
+
 
 // 1. Estrazione nodi distinti (:Genre)
 const distinctGenres = targetDb.games.aggregate([
@@ -28,7 +44,7 @@ const distinctGenres = targetDb.games.aggregate([
     { $sort: { _id: 1 } }
 ]).toArray().map(doc => doc._id);
 
-const genresPath = path.join(outputDir, "genres.csv");
+
 fs.writeFileSync(
     genresPath,
     ["name", ...distinctGenres.map(escapeCSV)].join("\n") + "\n",
@@ -51,7 +67,7 @@ const associations = targetDb.games.aggregate([
     { $sort: { name: 1, igdb_id: 1 } }
 ]).toArray();
 
-const genresGamesPath = path.join(outputDir, "genres_games.csv");
+
 fs.writeFileSync(
     genresGamesPath,
     [

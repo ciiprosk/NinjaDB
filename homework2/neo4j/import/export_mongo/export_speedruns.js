@@ -17,22 +17,30 @@
 // 1. CONFIGURAZIONE
 // ======================================================
 
-const OUTPUT_DIR = "/home/rosa/Documenti/NEO/speedruns";
+const fs = require("fs");
+const path = require("path");
+
+// Individua la cartella home
+const homeDir = process.env.HOME || process.env.USERPROFILE;
+
+if (!homeDir) {
+    throw new Error("Impossibile individuare la cartella home.");
+}
+
+// Cartella Desktop
+const desktopDir = path.join(homeDir, "Desktop");
+const OUTPUT_DIR = path.join(desktopDir, "speedruns");
 
 const DB_NAME = "ninjaDB";
 const COLLECTION_NAME = "speedruns";
 
 const BATCH_SIZE = 5000;
 
+// Crea la cartella se non esiste
+fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 // ======================================================
 // 2. LIBRERIE E COLLECTION
 // ======================================================
-
-const fs = require("fs");
-const path = require("path");
-
-fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-
 const collection = db
     .getSiblingDB(DB_NAME)
     .getCollection(COLLECTION_NAME);

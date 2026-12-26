@@ -10,10 +10,9 @@ from neo4j import GraphDatabase
 # ==========================================
 # CONFIGURAZIONE .ENV
 # ==========================================
-
 BASE_DIR = Path(__file__).resolve().parent
-
-load_dotenv(BASE_DIR.parent.parent / ".env")
+ROOT_DIR = BASE_DIR.parent.parent
+load_dotenv(ROOT_DIR / ".env")
 
 NEO4J_URI = os.getenv("NEO4J_URI")
 NEO4J_USERNAME = os.getenv("NEO4J_USERNAME")

@@ -35,12 +35,11 @@ from dotenv import load_dotenv
 # CONFIGURAZIONE
 # ============================================================
 
-# ============================================================
-# CONFIGURAZIONE
-# ============================================================
 
 # Carica il file .env dalla cartella dello script
-load_dotenv(Path(__file__).resolve().parent / ".env")
+BASE_DIR = Path(__file__).resolve().parent
+ROOT_DIR = BASE_DIR.parent
+load_dotenv(ROOT_DIR / ".env")
 
 SPEEDRUNS_FILE = "speedruns.csv"
 SPEEDRUNNERS_FILE = "speedrunners.csv"
@@ -53,9 +52,9 @@ SPEEDRUNNERS_FILE = CSV_DIR / SPEEDRUNNERS_FILE
 CATEGORIES_FILE = CSV_DIR / CATEGORIES_FILE
 
 NEO4J_URI = os.getenv("NEO4J_URI", "bolt://localhost:7687")
-NEO4J_USER = os.getenv("NEO4J_USER", "neo4j")
+NEO4J_USERNAME = os.getenv("NEO4J_USER", "neo4j")
 NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "")
-NEO4J_DATABASE = os.getenv("NEO4J_DATABASE", "neo4j")
+NEO4J_DATABASE = os.getenv("NEO4J_DATABASE", "ninjaDB")
 
 BATCH_SIZE = 2000
 

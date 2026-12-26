@@ -12,6 +12,14 @@ from pymongo import MongoClient
 # =====================================================
 # CONFIGURAZIONE
 # =====================================================
+from pathlib import Path
+from dotenv import load_dotenv
+import os
+
+BASE_DIR = Path(__file__).resolve().parent
+ROOT_DIR = BASE_DIR.parent.parent
+
+load_dotenv(ROOT_DIR / ".env")
 
 MONGO_URI = os.getenv("MONGODB_URI", "mongodb://localhost:27017/")
 
@@ -22,10 +30,9 @@ DB_NAME = "ninjaDB"
 GAMES_COLLECTION = "games"
 MAPPING_COLLECTION = "developer_igdb_mapping"
 
-CSV_OUTPUT = "developers_igdb_mapping.csv"
+CSV_OUTPUT = str(BASE_DIR / "developers_igdb_mapping.csv")
 
 IGDB_BASE_URL = "https://api.igdb.com/v4"
-
 
 # =====================================================
 # NORMALIZZAZIONE NOMI

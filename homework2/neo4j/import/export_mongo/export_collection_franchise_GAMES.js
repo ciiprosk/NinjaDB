@@ -4,7 +4,25 @@ use("ninjaDB");
 const fs = require("fs");
 const path = require("path");
 
-const outputDir = path.join(__dirname, "franchise_collections");
+
+// Seleziona il database
+use("ninjaDB");
+
+// Moduli per la gestione dei file
+const fs = require("fs");
+const path = require("path");
+
+// Individua la cartella home
+const homeDir = process.env.HOME || process.env.USERPROFILE;
+
+if (!homeDir) {
+    throw new Error("Impossibile individuare la cartella home.");
+}
+
+// Cartella Desktop
+const desktopDir = path.join(homeDir, "Desktop");
+
+const outputDir = path.join(desktopDir, "franchise_collections");
 fs.mkdirSync(outputDir, { recursive: true });
 
 

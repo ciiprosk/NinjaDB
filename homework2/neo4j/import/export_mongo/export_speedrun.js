@@ -1,13 +1,25 @@
 // export_speedruns.js
-// Eseguire con: mongosh "mongodb://localhost:27017/ninjaDB" export_speedruns.js
+// Eseguire con: mongosh "mongodb://localhost:27017/ninjaDB" --file export_speedruns.js
 
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 
-const targetDb = db.getSiblingDB("ninjaDB");
-const outputDir = path.join(os.homedir(), "Desktop");
+// Individua la cartella home
+const homeDir = process.env.HOME || process.env.USERPROFILE;
+
+if (!homeDir) {
+    throw new Error("Impossibile individuare la cartella home.");
+}
+
+// Cartella Desktop
+const desktopDir = path.join(homeDir, "Desktop");
+const outputDir = path.join(desktopDir, "speedruns");
+
+// Crea la cartella se non esiste
 fs.mkdirSync(outputDir, { recursive: true });
+
+// Database
+const targetDb = db.getSiblingDB("ninjaDB");
 
 // Verifica automatica del nome collection ("speedruns" in schema.js, "speedrun" negli script ETL)
 const colNames = targetDb.getCollectionNames();

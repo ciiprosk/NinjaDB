@@ -1,0 +1,528 @@
+{
+  "explainVersion": "1",
+  "stages": [
+    {
+      "$cursor": {
+        "queryPlanner": {
+          "namespace": "ninjaDB.games",
+          "indexFilterSet": false,
+          "parsedQuery": {
+            "igdb.name": {
+              "$eq": "Baldur's Gate II: Shadows of Amn"
+            }
+          },
+          "queryHash": "F90E3657",
+          "planCacheKey": "F90E3657",
+          "optimizationTimeMillis": 0,
+          "maxIndexedOrSolutionsReached": false,
+          "maxIndexedAndSolutionsReached": false,
+          "maxScansToExplodeReached": false,
+          "winningPlan": {
+            "stage": "LIMIT",
+            "limitAmount": 1,
+            "inputStage": {
+              "stage": "PROJECTION_DEFAULT",
+              "transformBy": {
+                "_id": 1,
+                "igdb.developers": 1,
+                "igdb.franchises": 1,
+                "igdb.genres": 1,
+                "igdb.themes": 1
+              },
+              "inputStage": {
+                "stage": "COLLSCAN",
+                "filter": {
+                  "igdb.name": {
+                    "$eq": "Baldur's Gate II: Shadows of Amn"
+                  }
+                },
+                "direction": "forward"
+              }
+            }
+          },
+          "rejectedPlans": []
+        },
+        "executionStats": {
+          "executionSuccess": true,
+          "nReturned": 1,
+          "executionTimeMillis": 3061,
+          "totalKeysExamined": 0,
+          "totalDocsExamined": 6,
+          "executionStages": {
+            "stage": "LIMIT",
+            "nReturned": 1,
+            "executionTimeMillisEstimate": 0,
+            "works": 7,
+            "advanced": 1,
+            "needTime": 5,
+            "needYield": 0,
+            "saveState": 1,
+            "restoreState": 1,
+            "isEOF": 1,
+            "limitAmount": 1,
+            "inputStage": {
+              "stage": "PROJECTION_DEFAULT",
+              "nReturned": 1,
+              "executionTimeMillisEstimate": 0,
+              "works": 6,
+              "advanced": 1,
+              "needTime": 5,
+              "needYield": 0,
+              "saveState": 1,
+              "restoreState": 1,
+              "isEOF": 0,
+              "transformBy": {
+                "_id": 1,
+                "igdb.developers": 1,
+                "igdb.franchises": 1,
+                "igdb.genres": 1,
+                "igdb.themes": 1
+              },
+              "inputStage": {
+                "stage": "COLLSCAN",
+                "filter": {
+                  "igdb.name": {
+                    "$eq": "Baldur's Gate II: Shadows of Amn"
+                  }
+                },
+                "nReturned": 1,
+                "executionTimeMillisEstimate": 0,
+                "works": 6,
+                "advanced": 1,
+                "needTime": 5,
+                "needYield": 0,
+                "saveState": 1,
+                "restoreState": 1,
+                "isEOF": 0,
+                "direction": "forward",
+                "docsExamined": 6
+              }
+            }
+          }
+        }
+      },
+      "nReturned": {
+        "high": 0,
+        "low": 1,
+        "unsigned": false
+      },
+      "executionTimeMillisEstimate": {
+        "high": 0,
+        "low": 0,
+        "unsigned": false
+      }
+    },
+    {
+      "$lookup": {
+        "from": "games",
+        "as": "similarGames",
+        "let": {
+          "referenceId": "$_id",
+          "referenceGenres": {
+            "$ifNull": [
+              "$igdb.genres",
+              []
+            ]
+          },
+          "referenceThemes": {
+            "$ifNull": [
+              "$igdb.themes",
+              []
+            ]
+          },
+          "referenceDevelopers": {
+            "$ifNull": [
+              "$igdb.developers",
+              []
+            ]
+          },
+          "referenceFranchises": {
+            "$ifNull": [
+              "$igdb.franchises",
+              []
+            ]
+          }
+        },
+        "pipeline": [
+          {
+            "$match": {
+              "$expr": {
+                "$ne": [
+                  "$_id",
+                  "$$referenceId"
+                ]
+              }
+            }
+          },
+          {
+            "$set": {
+              "genreScore": {
+                "$size": {
+                  "$setIntersection": [
+                    {
+                      "$ifNull": [
+                        "$igdb.genres",
+                        []
+                      ]
+                    },
+                    "$$referenceGenres"
+                  ]
+                }
+              },
+              "themeScore": {
+                "$size": {
+                  "$setIntersection": [
+                    {
+                      "$ifNull": [
+                        "$igdb.themes",
+                        []
+                      ]
+                    },
+                    "$$referenceThemes"
+                  ]
+                }
+              },
+              "developerScore": {
+                "$size": {
+                  "$setIntersection": [
+                    {
+                      "$ifNull": [
+                        "$igdb.developers",
+                        []
+                      ]
+                    },
+                    "$$referenceDevelopers"
+                  ]
+                }
+              },
+              "franchiseScore": {
+                "$size": {
+                  "$setIntersection": [
+                    {
+                      "$ifNull": [
+                        "$igdb.franchises",
+                        []
+                      ]
+                    },
+                    "$$referenceFranchises"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "$set": {
+              "similarita": {
+                "$add": [
+                  "$genreScore",
+                  "$themeScore",
+                  "$developerScore",
+                  "$franchiseScore"
+                ]
+              }
+            }
+          },
+          {
+            "$match": {
+              "similarita": {
+                "$gt": 0
+              }
+            }
+          },
+          {
+            "$sort": {
+              "similarita": -1,
+              "igdb.name": 1
+            }
+          },
+          {
+            "$limit": 20
+          },
+          {
+            "$project": {
+              "_id": 0,
+              "igdb_id": "$_id",
+              "gioco": "$igdb.name",
+              "similarita": 1,
+              "metacritic": "$metacritic.metascore",
+              "metacriticUserScore": "$metacritic.userscore",
+              "opencritic": "$opencritic.average_score",
+              "steamPositiveRatio": "$steam.positive_ratio",
+              "hltbMain": "$hltb.comp_main_med",
+              "hltbPlus": "$hltb.comp_plus_med",
+              "hltbCompletionist": "$hltb.comp_100_med"
+            }
+          }
+        ],
+        "unwinding": {
+          "preserveNullAndEmptyArrays": false
+        }
+      },
+      "totalDocsExamined": {
+        "high": 0,
+        "low": 386544,
+        "unsigned": false
+      },
+      "totalKeysExamined": {
+        "high": 0,
+        "low": 0,
+        "unsigned": false
+      },
+      "collectionScans": {
+        "high": 0,
+        "low": 1,
+        "unsigned": false
+      },
+      "indexesUsed": [],
+      "nReturned": {
+        "high": 0,
+        "low": 20,
+        "unsigned": false
+      },
+      "executionTimeMillisEstimate": {
+        "high": 0,
+        "low": 3058,
+        "unsigned": false
+      }
+    },
+    {
+      "$replaceRoot": {
+        "newRoot": "$similarGames"
+      },
+      "nReturned": {
+        "high": 0,
+        "low": 20,
+        "unsigned": false
+      },
+      "executionTimeMillisEstimate": {
+        "high": 0,
+        "low": 3058,
+        "unsigned": false
+      }
+    },
+    {
+      "$sort": {
+        "sortKey": {
+          "similarita": -1
+        }
+      },
+      "totalDataSizeSortedBytesEstimate": {
+        "high": 0,
+        "low": 13663,
+        "unsigned": false
+      },
+      "usedDisk": false,
+      "spills": {
+        "high": 0,
+        "low": 0,
+        "unsigned": false
+      },
+      "spilledDataStorageSize": {
+        "high": 0,
+        "low": 0,
+        "unsigned": false
+      },
+      "nReturned": {
+        "high": 0,
+        "low": 20,
+        "unsigned": false
+      },
+      "executionTimeMillisEstimate": {
+        "high": 0,
+        "low": 3058,
+        "unsigned": false
+      }
+    }
+  ],
+  "serverInfo": {
+    "host": "fedora",
+    "port": 27017,
+    "version": "7.0.50",
+    "gitVersion": "1d048c2294aeba3b4fb21b8d1de1ed1735750a77"
+  },
+  "serverParameters": {
+    "internalQueryFacetBufferSizeBytes": 104857600,
+    "internalQueryFacetMaxOutputDocSizeBytes": 104857600,
+    "internalLookupStageIntermediateDocumentMaxSizeBytes": 104857600,
+    "internalDocumentSourceGroupMaxMemoryBytes": 104857600,
+    "internalQueryMaxBlockingSortMemoryUsageBytes": 104857600,
+    "internalQueryProhibitBlockingMergeOnMongoS": 0,
+    "internalQueryMaxAddToSetBytes": 104857600,
+    "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": 104857600,
+    "internalQueryFrameworkControl": "forceClassicEngine"
+  },
+  "command": {
+    "aggregate": "games",
+    "pipeline": [
+      {
+        "$match": {
+          "igdb.name": "Baldur's Gate II: Shadows of Amn"
+        }
+      },
+      {
+        "$limit": 1
+      },
+      {
+        "$lookup": {
+          "from": "games",
+          "let": {
+            "referenceId": "$_id",
+            "referenceGenres": {
+              "$ifNull": [
+                "$igdb.genres",
+                []
+              ]
+            },
+            "referenceThemes": {
+              "$ifNull": [
+                "$igdb.themes",
+                []
+              ]
+            },
+            "referenceDevelopers": {
+              "$ifNull": [
+                "$igdb.developers",
+                []
+              ]
+            },
+            "referenceFranchises": {
+              "$ifNull": [
+                "$igdb.franchises",
+                []
+              ]
+            }
+          },
+          "pipeline": [
+            {
+              "$match": {
+                "$expr": {
+                  "$ne": [
+                    "$_id",
+                    "$$referenceId"
+                  ]
+                }
+              }
+            },
+            {
+              "$set": {
+                "genreScore": {
+                  "$size": {
+                    "$setIntersection": [
+                      {
+                        "$ifNull": [
+                          "$igdb.genres",
+                          []
+                        ]
+                      },
+                      "$$referenceGenres"
+                    ]
+                  }
+                },
+                "themeScore": {
+                  "$size": {
+                    "$setIntersection": [
+                      {
+                        "$ifNull": [
+                          "$igdb.themes",
+                          []
+                        ]
+                      },
+                      "$$referenceThemes"
+                    ]
+                  }
+                },
+                "developerScore": {
+                  "$size": {
+                    "$setIntersection": [
+                      {
+                        "$ifNull": [
+                          "$igdb.developers",
+                          []
+                        ]
+                      },
+                      "$$referenceDevelopers"
+                    ]
+                  }
+                },
+                "franchiseScore": {
+                  "$size": {
+                    "$setIntersection": [
+                      {
+                        "$ifNull": [
+                          "$igdb.franchises",
+                          []
+                        ]
+                      },
+                      "$$referenceFranchises"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "$set": {
+                "similarita": {
+                  "$add": [
+                    "$genreScore",
+                    "$themeScore",
+                    "$developerScore",
+                    "$franchiseScore"
+                  ]
+                }
+              }
+            },
+            {
+              "$match": {
+                "similarita": {
+                  "$gt": 0
+                }
+              }
+            },
+            {
+              "$sort": {
+                "similarita": -1,
+                "igdb.name": 1
+              }
+            },
+            {
+              "$limit": 20
+            },
+            {
+              "$project": {
+                "_id": 0,
+                "igdb_id": "$_id",
+                "gioco": "$igdb.name",
+                "similarita": 1,
+                "metacritic": "$metacritic.metascore",
+                "metacriticUserScore": "$metacritic.userscore",
+                "opencritic": "$opencritic.average_score",
+                "steamPositiveRatio": "$steam.positive_ratio",
+                "hltbMain": "$hltb.comp_main_med",
+                "hltbPlus": "$hltb.comp_plus_med",
+                "hltbCompletionist": "$hltb.comp_100_med"
+              }
+            }
+          ],
+          "as": "similarGames"
+        }
+      },
+      {
+        "$unwind": "$similarGames"
+      },
+      {
+        "$replaceRoot": {
+          "newRoot": "$similarGames"
+        }
+      },
+      {
+        "$sort": {
+          "similarita": -1
+        }
+      }
+    ],
+    "allowDiskUse": true,
+    "cursor": {},
+    "$db": "ninjaDB"
+  },
+  "ok": 1
+}
